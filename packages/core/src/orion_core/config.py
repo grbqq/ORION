@@ -76,7 +76,7 @@ class Settings(BaseSettings):
         validation_alias=AliasChoices("ORION_DEEPSEEK_API_KEY", "DEEPSEEK_API_KEY"),
     )
     deepseek_base_url: str = "https://api.deepseek.com"
-    deepseek_default_model: str = "deepseek-chat"
+    deepseek_default_model: str = "deepseek-flash"
     provider_timeout_seconds: float = Field(default=60.0, gt=0, le=600)
     provider_max_retries: int = Field(default=2, ge=0, le=5)
     workflow_max_seconds: int = Field(default=1800, ge=30, le=24 * 3600)

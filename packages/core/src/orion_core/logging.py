@@ -40,6 +40,8 @@ _ALLOWED_EXTRA_FIELDS: tuple[str, ...] = (
     "provider",
     "model_id",
     "error_code",
+    "attempt",
+    "retry_after_seconds",
     "agent_role",
     "stage",
     "task_status",

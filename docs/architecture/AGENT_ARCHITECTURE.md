@@ -61,13 +61,17 @@ The runtime:
 4. Validates the response with Pydantic. On validation failure it may perform **one**
    repair call containing the validation errors. Repair calls count against the model
    call and token budgets.
-5. Persists one `model_invocations` row per provider attempt (status, tokens, latency,
-   retry attempt, safe error).
+5. Persists one `model_invocations` row per **logical** provider call (status, tokens,
+   latency, provider retry count, safe error). Individual transport retry attempts are
+   logged with safe metadata (attempt, status, delay) by the provider adapter and are
+   not separate database rows in this release.
 6. Updates `agent_runs` with terminal status, token/latency totals, output, or safe
    error; emits no claims beyond what the orchestrator validates and stores.
 
 Each provider call is wrapped by the provider adapter's own bounded retry policy for
-transient transport errors. Agent repair is separate from provider retry.
+transient transport errors. Agent repair is separate from provider retry. Model-call
+budgets count logical agent calls; provider transport retries are bounded separately by
+the adapter.
 
 ### Hard limits (defaults; configurable and recorded)
 

@@ -1,0 +1,19 @@
+[build-system]
+requires = ["hatchling>=1.27,<2"]
+build-backend = "hatchling.build"
+
+[project]
+name = "orion-providers"
+version = "0.1.0"
+description = "ORION model provider contract, DeepSeek adapter, and offline mock provider"
+requires-python = ">=3.12"
+license = "Apache-2.0"
+authors = [{ name = "ORION Maintainers" }]
+dependencies = [
+    "httpx>=0.28,<0.29",
+    "orion-core",
+    "pydantic>=2.10,<3",
+]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/orion_providers"]

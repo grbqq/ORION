@@ -100,6 +100,7 @@ def _ensure_provider_configuration(
             "max_tokens": 2048,
             "timeout_seconds": settings.provider_timeout_seconds,
             "max_retries": settings.provider_max_retries,
+            "thinking": False,
         },
         is_default=has_default is None,
     )

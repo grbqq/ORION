@@ -51,21 +51,30 @@ the target system; only work recorded as complete in `STATUS.md` is implemented.
 
 ## Current implementation
 
-As of Phase 2:
+As of Phase 3:
 
-- uv workspace with core, infrastructure, research, and API packages.
+- uv workspace with core, infrastructure, providers, research, and API packages.
 - FastAPI application factory, structured logging, security headers, request IDs, safe
   error envelope, health/readiness probes.
 - PostgreSQL/SQLAlchemy schema for 31 entities, Alembic initial migration verified on
   SQLite and PostgreSQL 16, explicit state machines.
 - Workspace-scoped API-key authentication (hashed keys) and a bootstrap CLI.
 - Project CRUD and research creation/read/tasks/events endpoints.
-- 96 automated tests, including migration upgrade/downgrade and cross-workspace
-  isolation tests; 94% `orion_core` line coverage.
+- Provider-independent model contract with a DeepSeek HTTPX adapter (bounded retries,
+  timeouts, Retry-After, JSON mode, usage/error normalization) and an offline scripted
+  mock provider. Provider credentials are environment-only.
+- 142 automated tests, including provider wire-contract tests with `httpx.MockTransport`,
+  migration upgrade/downgrade, PostgreSQL, and cross-workspace isolation tests.
+  Measured coverage: `orion_core` 94%, `orion_core` + providers combined 93%.
 
 Not yet implemented: workflow execution, literature connectors, hypotheses,
-experiments, evaluation, auditor, reports, knowledge graph, providers, settings API,
+experiments, evaluation, auditor, reports, knowledge graph, provider settings API,
 rate limiting, and the web application.
+
+DeepSeek defaults to the current `deepseek-flash` model; set `DEEPSEEK_API_KEY` in the
+environment and `ORION_DEFAULT_PROVIDER=deepseek` to use it. No live DeepSeek call has
+been verified in this environment; see
+[`docs/architecture/PROVIDER_ARCHITECTURE.md`](docs/architecture/PROVIDER_ARCHITECTURE.md).
 
 ## Development setup
 
@@ -100,6 +109,7 @@ Swagger UI is at `http://127.0.0.1:8000/docs`. See the
 - [API reference](docs/api/API_REFERENCE.md)
 - [System overview](docs/architecture/SYSTEM_OVERVIEW.md)
 - [Data architecture](docs/architecture/DATA_ARCHITECTURE.md)
+- [Provider architecture](docs/architecture/PROVIDER_ARCHITECTURE.md)
 - [Agent architecture](docs/architecture/AGENT_ARCHITECTURE.md)
 - [Experiment architecture](docs/architecture/EXPERIMENT_ARCHITECTURE.md)
 - [ADRs](docs/decisions/)

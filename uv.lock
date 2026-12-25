@@ -11,6 +11,7 @@ members = [
     "orion-api",
     "orion-core",
     "orion-infrastructure",
+    "orion-providers",
     "orion-research",
     "orion-workspace",
 ]
@@ -1072,6 +1073,23 @@ requires-dist = [
 ]
 
 [[package]]
+name = "orion-providers"
+version = "0.1.0"
+source = { editable = "packages/providers" }
+dependencies = [
+    { name = "httpx" },
+    { name = "orion-core" },
+    { name = "pydantic" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "httpx", specifier = ">=0.28,<0.29" },
+    { name = "orion-core", editable = "packages/core" },
+    { name = "pydantic", specifier = ">=2.10,<3" },
+]
+
+[[package]]
 name = "orion-research"
 version = "0.1.0"
 source = { editable = "packages/research" }
@@ -1096,6 +1114,7 @@ dependencies = [
     { name = "orion-api" },
     { name = "orion-core" },
     { name = "orion-infrastructure" },
+    { name = "orion-providers" },
     { name = "orion-research" },
 ]
 
@@ -1119,6 +1138,7 @@ requires-dist = [
     { name = "orion-api", editable = "apps/api" },
     { name = "orion-core", editable = "packages/core" },
     { name = "orion-infrastructure", editable = "infrastructure" },
+    { name = "orion-providers", editable = "packages/providers" },
     { name = "orion-research", editable = "packages/research" },
 ]
 

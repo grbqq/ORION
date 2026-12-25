@@ -5,8 +5,8 @@
 
 ## Current state
 
-- **Last completed phase:** Phase 2 — Domain core and database
-- **Next phase:** Phase 3 — Provider infrastructure
+- **Last completed phase:** Phase 3 — Provider infrastructure
+- **Next phase:** Phase 4 — Literature and evidence
 - **Date (UTC):** 2026-12-25
 - **Branch:** `main`
 - **Remote:** none configured; nothing has been pushed.
@@ -297,3 +297,89 @@ Additional verification actually executed:
 DeepSeek adapter with timeouts/retries/usage, deterministic offline mock provider,
 provider configuration factory, invocation/agent-run recording primitives, and
 contract/unit tests without external API credits.
+
+## Phase 3 — Provider infrastructure
+
+**Status:** COMPLETED (live DeepSeek API call not executed; no credential available)
+
+### Completed
+
+- Implemented the provider-independent `ModelProvider` contract with typed
+  `ChatMessage`, `GenerationRequest`, `ModelResponse`, `TokenUsage`, and
+  `StructuredGeneration`.
+- Implemented `DeepSeekProvider` over HTTPX:
+  - current `deepseek-flash` default model (configurable; current API also documents
+    `deepseek-v4-pro`);
+  - explicit thinking toggle (disabled by default, configurable);
+  - JSON mode plus schema instruction for structured output;
+  - typed errors, safe messages, no prompt/response/credential logging;
+  - bounded retries for 408/429/5xx and transport failures, exponential backoff,
+    `Retry-After` (numeric and HTTP-date) with a cap;
+  - per-call timeouts; missing usage preserved as `None` with an estimated flag only
+    for the mock;
+  - documented seed limitation: current DeepSeek API does not expose a seed, so the
+    adapter does not transmit one or claim determinism.
+- Implemented `MockProvider`: offline scripted queue or sync/async responder, scripted
+  errors, estimated usage, structured-output validation, explicit exhaustion error.
+- Implemented validated non-secret `ProviderConfig` / `ProviderDefaults` and the
+  provider factory; credentials come only from environment-backed settings.
+- Added contract tests enforcing provider import isolation and common behaviour.
+- Added 46 provider tests using `httpx.MockTransport`; no network or API credits needed.
+- Documented the provider architecture and recorded ADR-0009. Updated README.
+
+### Files created
+
+- `packages/providers/src/orion_providers/`: `base.py`, `config.py`, `deepseek.py`,
+  `mock.py`, `factory.py`, `errors.py`, `__init__.py`.
+- `packages/providers/pyproject.toml`.
+- `tests/unit/test_provider_base.py`, `tests/unit/test_deepseek_provider.py`,
+  `tests/contract/test_provider_contract.py`.
+- `docs/architecture/PROVIDER_ARCHITECTURE.md`.
+- `docs/decisions/ADR-0009-provider-contract-and-current-deepseek-api.md`.
+
+### Tests executed
+
+```bash
+cd ORION
+export UV_CACHE_DIR="$PWD/.uv-cache"
+uv run --no-sync pytest -q
+uv run --no-sync pytest -q --cov=orion_core --cov=orion_providers --cov-report=term-missing
+uv run --no-sync ruff check .
+uv run --no-sync ruff format --check .
+uv run --no-sync mypy packages apps infrastructure
+uv run --no-sync pip-audit --skip-editable
+```
+
+### Test results
+
+- Full suite: **142 passed**, 1 third-party deprecation warning.
+- Provider tests: **46 passed** (base, mock, DeepSeek wire contract, contract tests).
+- `orion_core` coverage: **94%** (551 statements, 23 missed).
+- `orion_providers` coverage: **92%** (444 statements, 25 missed).
+- Combined core+providers coverage: **93%**.
+- `ruff check .`: all checks passed; `ruff format --check .`: 98 files formatted.
+- `mypy packages apps infrastructure`: success, 58 source files.
+- `pip-audit --skip-editable`: no known vulnerabilities; editable workspace packages
+  skipped.
+- All provider wire tests used `httpx.MockTransport`; no live provider call was made.
+
+### Known issues / limitations
+
+- Live DeepSeek API behaviour was not executed; there is no credential in the
+  environment. Wire behaviour is tested against synthetic responses only.
+- DeepSeek does not expose a seed; requested seeds are recorded as requested, not
+  honoured. `llm_stability` must interpret agreement accordingly.
+- No streaming, tool/function calling, native JSON-Schema enforcement, or generic
+  arbitrary OpenAI-compatible endpoint configuration yet.
+- Provider-level retries are not separate `model_invocations` rows; one row per logical
+  call will record retry count, with retry details in structured logs.
+- Provider settings API and UI are not implemented; configuration is bootstrap/env
+  based.
+- Docker/Compose remain unexecuted locally; CI has not run on GitHub.
+
+### Next phase
+
+**Phase 4 — Literature and evidence.** Implement OpenAlex/Crossref clients with
+timeouts and fixtures, metadata normalisation/deduplication, source persistence,
+claims/citations/evidence relations, literature APIs, and honest citation-status
+semantics (metadata existence versus claim support).

@@ -51,7 +51,7 @@
 | `prompt_templates` | `id`, `workspace_id` (nullable for built-ins), `name`, `version`, `role`, `content`, `content_hash`, `created_at` | unique `(name, version)`; versioned prompt provenance |
 | `provider_configurations` | `id`, `workspace_id`, `name`, `provider`, `model`, `base_url` (nullable), `parameters` (JSON), `is_default`, `created_at`, `updated_at` | unique `(workspace_id, name)`; one default per workspace; no secrets |
 | `agent_runs` | `id`, `workspace_id`, `research_id`, `task_id` (nullable), `role`, `status`, `provider`, `model_id`, `prompt_template_id`, `started_at`, `completed_at`, `latency_ms`, `input_tokens`, `output_tokens`, `total_tokens`, `retry_count`, `model_call_count`, `step_count`, `max_steps`, `max_model_calls`, `input_refs` (JSON), `output` (JSON), `error` | execution provenance; bounded by per-run limits |
-| `model_invocations` | `id`, `workspace_id`, `agent_run_id`, `provider`, `model_id`, `prompt_template_id`, `status`, `temperature`, `max_tokens`, `seed`, `prompt_tokens`, `completion_tokens`, `total_tokens`, `latency_ms`, `retry_attempt`, `error`, `created_at` | one row per attempted provider call (no prompt content / no credentials) |
+| `model_invocations` | `id`, `workspace_id`, `agent_run_id`, `provider`, `model_id`, `prompt_template_id`, `status`, `temperature`, `max_tokens`, `seed`, `prompt_tokens`, `completion_tokens`, `total_tokens`, `latency_ms`, `retry_attempt`, `error`, `created_at` | one row per logical provider call; `retry_attempt` records provider-level retries (no prompt content / no credentials) |
 
 ### Literature and evidence
 
