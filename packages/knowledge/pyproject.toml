@@ -1,0 +1,21 @@
+[build-system]
+requires = ["hatchling>=1.27,<2"]
+build-backend = "hatchling.build"
+
+[project]
+name = "orion-knowledge"
+version = "0.1.0"
+description = "ORION knowledge graph projection over relational research records"
+requires-python = ">=3.12"
+license = "Apache-2.0"
+authors = [{ name = "ORION Maintainers" }]
+dependencies = [
+    "networkx>=3.4,<4",
+    "orion-core",
+    "orion-infrastructure",
+    "pydantic>=2.10,<3",
+    "sqlalchemy>=2.0.36,<2.1",
+]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/orion_knowledge"]

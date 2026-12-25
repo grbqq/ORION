@@ -78,6 +78,33 @@ def list_sources(
 
 
 @router.get(
+    "/sources",
+    response_model=Page[SourceRead],
+    summary="List sources across the workspace",
+    description="Optionally filter by research; all records remain workspace-scoped.",
+)
+def list_workspace_sources(
+    principal: CurrentPrincipal,
+    session: SessionDep,
+    service: Annotated[LiteratureService, Depends(get_literature_service)],
+    research_id: Annotated[uuid.UUID | None, Query()] = None,
+    q: Annotated[
+        str | None, Query(max_length=200, description="Optional title/abstract/venue filter")
+    ] = None,
+    limit: Annotated[int, Query(ge=1, le=100)] = 20,
+    offset: Annotated[int, Query(ge=0)] = 0,
+) -> Page[SourceRead]:
+    return service.list_workspace_sources(
+        session,
+        workspace_id=principal.workspace_id,
+        research_id=research_id,
+        limit=limit,
+        offset=offset,
+        query=q,
+    )
+
+
+@router.get(
     "/sources/{source_id}",
     response_model=SourceDetail,
     summary="Get a stored source with citation relationships",

@@ -173,6 +173,7 @@ class ModelProvider(ABC):
             raise ProviderStructuredOutputError(
                 "The provider output was truncated before the JSON object was complete.",
                 raw_content=response.content,
+                response=response,
                 details={"reason": "truncated"},
             )
         if response.finish_reason in {
@@ -184,6 +185,7 @@ class ModelProvider(ABC):
             raise ProviderStructuredOutputError(
                 "The provider did not complete a structured response.",
                 raw_content=response.content,
+                response=response,
                 details={"reason": response.finish_reason},
             )
 
@@ -192,6 +194,7 @@ class ModelProvider(ABC):
             raise ProviderStructuredOutputError(
                 "The provider returned an empty structured response.",
                 raw_content=response.content,
+                response=response,
                 details={"reason": "empty"},
             )
         try:
@@ -200,12 +203,14 @@ class ModelProvider(ABC):
             raise ProviderStructuredOutputError(
                 "The provider did not return valid JSON.",
                 raw_content=response.content,
+                response=response,
                 details={"reason": "invalid_json"},
             ) from exc
         if not isinstance(payload, dict):
             raise ProviderStructuredOutputError(
                 "The provider's structured output was not a JSON object.",
                 raw_content=response.content,
+                response=response,
                 details={"reason": "not_an_object"},
             )
         try:
@@ -214,6 +219,7 @@ class ModelProvider(ABC):
             raise ProviderStructuredOutputError(
                 "The provider's structured output did not match the requested schema.",
                 raw_content=response.content,
+                response=response,
                 details={"errors": _safe_validation_errors(exc)},
             ) from exc
         return StructuredGeneration(data=data, response=response)

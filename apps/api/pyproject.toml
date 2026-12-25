@@ -11,10 +11,17 @@ license = "Apache-2.0"
 authors = [{ name = "ORION Maintainers" }]
 dependencies = [
     "fastapi>=0.115,<1",
+    "orion-auditor",
     "orion-core",
+    "orion-evaluation",
+    "orion-experiments",
+    "orion-hypotheses",
     "orion-infrastructure",
+    "orion-knowledge",
     "orion-literature",
+    "orion-reporting",
     "orion-research",
+    "orion-storage",
     "uvicorn[standard]>=0.32,<1",
 ]
 

@@ -376,6 +376,49 @@ class LiteratureService:
             offset=offset,
         )
 
+    def list_workspace_sources(
+        self,
+        session: Session,
+        *,
+        workspace_id: uuid.UUID,
+        research_id: uuid.UUID | None = None,
+        limit: int = 20,
+        offset: int = 0,
+        query: str | None = None,
+    ) -> Page[SourceRead]:
+        if limit < 1 or limit > 100:
+            raise DomainValidationError("limit must be between 1 and 100.")
+        if offset < 0:
+            raise DomainValidationError("offset must be greater than or equal to 0.")
+        filters: list[Any] = [Source.workspace_id == workspace_id]
+        if research_id is not None:
+            self._get_research(session, workspace_id, research_id)
+            filters.append(Source.research_id == research_id)
+        if query is not None and query.strip():
+            escaped = query.strip().replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+            pattern = f"%{escaped}%"
+            filters.append(
+                or_(
+                    Source.title.ilike(pattern, escape="\\"),
+                    Source.abstract.ilike(pattern, escape="\\"),
+                    Source.venue.ilike(pattern, escape="\\"),
+                )
+            )
+        total = int(session.scalar(select(func.count(Source.id)).where(*filters)) or 0)
+        rows = session.scalars(
+            select(Source)
+            .where(*filters)
+            .order_by(Source.created_at.desc(), Source.title.asc())
+            .limit(limit)
+            .offset(offset)
+        ).all()
+        return Page(
+            items=[SourceRead.model_validate(source) for source in rows],
+            total=total,
+            limit=limit,
+            offset=offset,
+        )
+
     def get_source_detail(
         self, session: Session, *, workspace_id: uuid.UUID, source_id: uuid.UUID
     ) -> SourceDetail:

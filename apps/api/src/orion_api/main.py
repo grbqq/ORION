@@ -17,9 +17,15 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 from orion_api import __version__
 from orion_api.errors import install_exception_handlers
 from orion_api.middleware import ObservabilityMiddleware
+from orion_api.routes import audits as audit_routes
+from orion_api.routes import experiments as experiment_routes
 from orion_api.routes import health as health_routes
+from orion_api.routes import hypotheses as hypothesis_routes
+from orion_api.routes import knowledge as knowledge_routes
 from orion_api.routes import literature as literature_routes
+from orion_api.routes import meta as meta_routes
 from orion_api.routes import projects as project_routes
+from orion_api.routes import reports as report_routes
 from orion_api.routes import research as research_routes
 from orion_api.startup import ensure_local_directories
 from orion_core.config import Settings, get_settings
@@ -27,6 +33,8 @@ from orion_core.logging import configure_logging, get_logger
 from orion_infrastructure.database.session import create_database
 from orion_infrastructure.observability.metrics import MetricsRegistry
 from orion_literature.factory import build_literature_service
+from orion_research.providers import build_workspace_provider
+from orion_storage import LocalArtifactStore
 
 logger = get_logger("orion_api")
 
@@ -48,6 +56,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         app.state.database = database
         literature_service = build_literature_service(resolved)
         app.state.literature_service = literature_service
+        app.state.store = LocalArtifactStore(resolved.storage_root)
+        app.state.provider_factory = lambda session, workspace_id: build_workspace_provider(
+            session, workspace_id, resolved
+        )
         if database.check_connection():
             logger.info("application_started", extra={"event": "application_started"})
         else:
@@ -86,6 +98,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(project_routes.router, prefix=prefix)
     app.include_router(research_routes.router, prefix=prefix)
     app.include_router(literature_routes.router, prefix=prefix)
+    app.include_router(hypothesis_routes.router, prefix=prefix)
+    app.include_router(experiment_routes.router, prefix=prefix)
+    app.include_router(audit_routes.router, prefix=prefix)
+    app.include_router(report_routes.router, prefix=prefix)
+    app.include_router(knowledge_routes.router, prefix=prefix)
+    app.include_router(meta_routes.router, prefix=prefix)
 
     app.add_middleware(
         ObservabilityMiddleware,

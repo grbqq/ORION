@@ -7,12 +7,21 @@ requires-python = ">=3.12"
 license = "Apache-2.0"
 authors = [{ name = "ORION Maintainers" }]
 dependencies = [
+    "orion-agents",
     "orion-api",
+    "orion-auditor",
+    "orion-benchmarks",
     "orion-core",
+    "orion-evaluation",
+    "orion-experiments",
+    "orion-hypotheses",
     "orion-infrastructure",
+    "orion-knowledge",
     "orion-literature",
     "orion-providers",
+    "orion-reporting",
     "orion-research",
+    "orion-storage",
 ]
 
 [tool.uv]
@@ -21,20 +30,38 @@ package = false
 [tool.uv.workspace]
 members = [
     "apps/api",
+    "packages/agents",
+    "packages/auditor",
+    "packages/benchmarks",
     "packages/core",
+    "packages/evaluation",
+    "packages/experiments",
+    "packages/hypotheses",
+    "packages/knowledge",
     "packages/literature",
     "packages/providers",
+    "packages/reporting",
     "packages/research",
+    "packages/storage",
     "infrastructure",
 ]
 
 [tool.uv.sources]
+orion-agents = { workspace = true }
 orion-api = { workspace = true }
+orion-auditor = { workspace = true }
+orion-benchmarks = { workspace = true }
 orion-core = { workspace = true }
+orion-evaluation = { workspace = true }
+orion-experiments = { workspace = true }
+orion-hypotheses = { workspace = true }
 orion-infrastructure = { workspace = true }
+orion-knowledge = { workspace = true }
 orion-literature = { workspace = true }
 orion-providers = { workspace = true }
+orion-reporting = { workspace = true }
 orion-research = { workspace = true }
+orion-storage = { workspace = true }
 
 [dependency-groups]
 dev = [
@@ -127,3 +154,7 @@ exclude = ["^apps/web/"]
 module = ["tests.*", "scripts.*"]
 disallow_untyped_defs = false
 check_untyped_defs = false
+
+[[tool.mypy.overrides]]
+module = ["pandas.*", "sklearn.*", "networkx.*", "markdown", "nh3", "reportlab.*"]
+ignore_missing_imports = true

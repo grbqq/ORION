@@ -19,9 +19,18 @@ WORKDIR /app
 COPY pyproject.toml uv.lock README.md .python-version alembic.ini ./
 COPY apps/api/pyproject.toml apps/api/pyproject.toml
 COPY packages/core/pyproject.toml packages/core/pyproject.toml
+COPY packages/auditor/pyproject.toml packages/auditor/pyproject.toml
+COPY packages/benchmarks/pyproject.toml packages/benchmarks/pyproject.toml
+COPY packages/evaluation/pyproject.toml packages/evaluation/pyproject.toml
+COPY packages/experiments/pyproject.toml packages/experiments/pyproject.toml
+COPY packages/hypotheses/pyproject.toml packages/hypotheses/pyproject.toml
+COPY packages/agents/pyproject.toml packages/agents/pyproject.toml
+COPY packages/knowledge/pyproject.toml packages/knowledge/pyproject.toml
 COPY packages/literature/pyproject.toml packages/literature/pyproject.toml
 COPY packages/providers/pyproject.toml packages/providers/pyproject.toml
 COPY packages/research/pyproject.toml packages/research/pyproject.toml
+COPY packages/reporting/pyproject.toml packages/reporting/pyproject.toml
+COPY packages/storage/pyproject.toml packages/storage/pyproject.toml
 COPY infrastructure/pyproject.toml infrastructure/pyproject.toml
 
 RUN --mount=type=cache,target=/tmp/uv-cache \

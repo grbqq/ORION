@@ -129,6 +129,7 @@ def create_claim(
     claim_type: ClaimType = ClaimType.FINDING,
     origin: ClaimOrigin = ClaimOrigin.MODEL_GENERATED,
     evidence_required: bool = True,
+    support_status: ClaimSupportStatus = ClaimSupportStatus.UNVERIFIED,
     hypothesis_id: uuid.UUID | None = None,
     actor: str = "system",
     commit: bool = True,
@@ -159,7 +160,7 @@ def create_claim(
         claim_type=claim_type,
         origin=origin,
         evidence_required=evidence_required,
-        support_status=ClaimSupportStatus.UNVERIFIED,
+        support_status=support_status,
     )
     session.add(claim)
     session.flush()
@@ -174,6 +175,7 @@ def create_claim(
             "claim_type": claim_type.value,
             "origin": origin.value,
             "evidence_required": evidence_required,
+            "support_status": support_status.value,
         },
     )
     if commit:

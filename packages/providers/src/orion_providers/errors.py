@@ -75,7 +75,9 @@ class ProviderStructuredOutputError(ProviderResponseError):
         message: str | None = None,
         *,
         raw_content: str = "",
+        response: Any | None = None,
         details: dict[str, Any] | None = None,
     ) -> None:
         self.raw_content = raw_content
+        self.response = response
         super().__init__(message, details=details or {})

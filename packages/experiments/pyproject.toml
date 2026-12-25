@@ -1,0 +1,27 @@
+[build-system]
+requires = ["hatchling>=1.27,<2"]
+build-backend = "hatchling.build"
+
+[project]
+name = "orion-experiments"
+version = "0.1.0"
+description = "ORION controlled experiment registry, execution, datasets, and artifacts"
+requires-python = ">=3.12"
+license = "Apache-2.0"
+authors = [{ name = "ORION Maintainers" }]
+dependencies = [
+    "numpy>=2.1,<3",
+    "orion-core",
+    "orion-evaluation",
+    "orion-hypotheses",
+    "orion-infrastructure",
+    "orion-providers",
+    "orion-storage",
+    "pandas>=2.2,<4",
+    "pydantic>=2.10,<3",
+    "scikit-learn>=1.6,<2",
+    "sqlalchemy>=2.0.36,<2.1",
+]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/orion_experiments"]
