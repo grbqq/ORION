@@ -1,5 +1,8 @@
 # ORION Development Roadmap
 
+> **Execution status:** Phases 0–10 completed for release 0.1.0. See
+> [`STATUS.md`](STATUS.md) for the recorded verification and known limitations.
+
 The roadmap is executed in controlled phases. Each phase ends with tests, static
 analysis, documentation updates, and (when Git is available) a focused commit. A phase
 is not marked complete until its acceptance checks have actually been run and their

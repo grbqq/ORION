@@ -19,8 +19,9 @@
 
 - `apps/api` — FastAPI entrypoint (`orion_api`).
 - `apps/web` — React/TypeScript frontend.
-- `apps/worker` — controlled worker entrypoint.
-- `packages/*` — ORION workspace distributions (core, providers, literature, etc.).
+- `packages/*` — ORION workspace distributions (core, providers, literature, research,
+  agents, hypotheses, experiments, evaluation, auditor, reporting, knowledge,
+  benchmarks, storage, etc.).
 - `infrastructure` — SQLAlchemy/Alembic and execution/observability infrastructure.
 - `tests/` — unit, integration, contract, end-to-end, security, benchmark suites.
 - `docs/` — architecture, research methodology, security, ADRs, development status.
@@ -32,9 +33,7 @@ Each Python package has its own `pyproject.toml`. Dependencies between packages 
 
 ```bash
 cd ORION
-uv sync --all-packages --group dev
-# Optional: local embedded PostgreSQL for migration/integration tests
-uv sync --all-packages --group dev --group postgres
+uv sync --all-packages --group dev --group postgres --python "$HOME/.local/bin/python3.12"
 ```
 
 If the user-level uv cache is not writable in a sandbox, set a local cache:
@@ -129,10 +128,18 @@ hashed key. The previous keys remain valid until their `revoked_at` is set.
 
 ```bash
 uv run pytest
-uv run pytest --cov=orion_core --cov-report=term-missing
+uv run pytest --cov=orion_core --cov-report=term-missing --cov-fail-under=85
 uv run ruff check .
 uv run ruff format --check .
 uv run mypy packages apps infrastructure
+uv run pip-audit --skip-editable --ignore-vuln CVE-2026-137940
+uv run orion-benchmark --format markdown
+
+cd apps/web
+npm ci
+npm run lint
+npm test
+npm run build
 ```
 
 See [`TESTING_GUIDE.md`](TESTING_GUIDE.md) for markers, fixtures, PostgreSQL testing,

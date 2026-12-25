@@ -11,7 +11,6 @@ from reaching into another module's private files.
 ORION/
   apps/
     api/            orion-api            FastAPI entrypoint and HTTP adapters
-    worker/         orion-worker         controlled single-research worker
     web/                                 React + TypeScript application
   packages/
     core/           orion-core           domain, enums, state machines, config,
@@ -28,6 +27,7 @@ ORION/
     reporting/      orion-reporting      report construction and exports
     providers/      orion-providers      model provider contract + adapters
     storage/        orion-storage        artifact store, checksums, path safety
+    benchmarks/     orion-benchmarks     offline benchmark categories/cases/runner
   infrastructure/
     src/orion_infrastructure/            SQLAlchemy models, session/repositories,
                                          observability helpers, execution metadata
@@ -59,14 +59,14 @@ under `infrastructure/src`. This deviation is recorded in
 | `orion-literature` | `orion_literature` | OpenAlex/Crossref clients, normalisation, dedup, source persistence | core, infrastructure, httpx |
 | `orion-agents` | `orion_agents` | Prompt templates, typed role outputs, execution limits, runtime | core, infrastructure, providers |
 | `orion-hypotheses` | `orion_hypotheses` | Hypothesis validation and state transitions | core, infrastructure |
-| `orion-evaluation` | `orion_evaluation` | Metric definitions, pure calculation functions, persistence | core, infrastructure, numpy, scipy |
-| `orion-experiments` | `orion_experiments` | Protocol registry, dataset integrity, controlled runners, run records | core, infrastructure, storage, evaluation, providers, numpy, pandas, scikit-learn |
-| `orion-auditor` | `orion_auditor` | Deterministic checks and audit persistence | core, infrastructure, evaluation |
+| `orion-evaluation` | `orion_evaluation` | Metric definitions, pure calculation functions, deterministic decisions, persistence | core, infrastructure, numpy |
+| `orion-experiments` | `orion_experiments` | Protocol registry, dataset integrity, controlled runners, run records | core, infrastructure, storage, evaluation, hypotheses, providers, numpy, pandas, scikit-learn |
+| `orion-auditor` | `orion_auditor` | Deterministic checks, source metadata verification, audit persistence | core, infrastructure, evaluation, literature, storage |
 | `orion-knowledge` | `orion_knowledge` | Graph projection from persisted research records | core, infrastructure, networkx |
-| `orion-reporting` | `orion_reporting` | Report assembly, sanitised HTML, Markdown, JSON, PDF exports | core, infrastructure, storage, markdown, nh3, jinja2, reportlab |
+| `orion-reporting` | `orion_reporting` | Report assembly, sanitised HTML, Markdown, JSON, PDF exports | core, infrastructure, auditor, hypotheses, experiments, literature, markdown, nh3, reportlab |
 | `orion-research` | `orion_research` | Application services and resumable workflow orchestration | all domain packages |
-| `orion-api` | `orion_api` | HTTP routes, auth dependency, rate limits, error envelope, app lifecycle | orion-research and packages required by routes |
-| `orion-worker` | `orion_worker` | CLI worker loop / single run using orchestrator | orion-research, infrastructure |
+| `orion-api` | `orion_api` | HTTP routes, auth dependency, error envelope, app lifecycle, in-process background workflow launch | orion-research and packages required by routes |
+| `orion-benchmarks` | `orion_benchmarks` | Offline benchmark categories, cases, scoring, CLI/report | API/app packages for isolated test environments, core, evaluation, experiments, literature |
 
 `orion_core` **must not** import FastAPI, SQLAlchemy, HTTPX, Alembic, NetworkX,
 scikit-learn, or any application package. This is enforced by a contract test that

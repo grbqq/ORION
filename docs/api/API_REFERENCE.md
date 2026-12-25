@@ -33,8 +33,9 @@ Authorization: Bearer orion_...
   disclosed.
 - Missing, malformed, invalid, or revoked keys return `401` with
   `WWW-Authenticate: Bearer`.
-- Provider credentials (`DEEPSEEK_API_KEY`) are never returned by this API. Provider
-  configuration endpoints arrive in a later phase.
+- Provider credentials (`DEEPSEEK_API_KEY`) are never accepted, stored, logged, or
+  returned by this API. Provider settings endpoints expose only provider/model and
+  non-secret generation defaults.
 
 ## Conventions
 
@@ -396,19 +397,80 @@ Semantics enforced by tests:
   records; invalid links are rejected by the application service.
 - Cross-workspace sources, claims, and lists return `404`.
 
-### Not yet implemented
+### Workflow control (Phases 5–6)
 
-The following are planned and must not be treated as available:
+| Method | Path | Purpose |
+| --- | --- | --- |
+| POST | `/research/{id}/start` | Start (or restart from `DRAFT`/`FAILED`); returns 202 with the research record. Runs in a FastAPI background task. |
+| POST | `/research/{id}/pause` | Request a checkpoint pause; applies at the next stage boundary. |
+| POST | `/research/{id}/resume` | Resume a `PAUSED` workflow; phase is derived from the recorded stage. |
+| POST | `/research/{id}/cancel` | Cancel immediately in non-running states or cooperatively while running. |
+| POST | `/research/{id}/continue` | Continue from `REVIEWING` after all proposed experiments are approved or rejected. |
 
-- Research lifecycle control: `POST /research/{id}/start`, `/pause`, `/resume`,
-  `/cancel`, and workflow execution/approval endpoints.
-- Claim/citation/evidence **write** endpoints (services exist; workflow wiring arrives
-  in a later phase).
-- Hypothesis creation/listing and experiment approval/run endpoints.
-- Evaluation, audit, report, export, knowledge graph, provider settings, datasets,
-  artifact download, and metrics endpoints.
-- Rate limiting on expensive operations is not enforced yet.
-- Server-Sent Events / websocket progress streams are not implemented.
+Important errors: `research_not_startable`, `research_not_running`,
+`research_not_paused`, `research_not_reviewing`, `pending_experiment_review`,
+`research_not_cancellable`, `experiment_not_approved`, `experiment_not_approvable`,
+`experiment_not_rejectable`, `hypothesis_not_testable`.
+
+The workflow stops at `REVIEWING` / `AWAITING_APPROVAL`; no experiment executes before an
+explicit approval. Pause and cancel are cooperative and are observed at stage
+boundaries. Task rows (`GET /research/{id}/tasks`) and events
+(`GET /research/{id}/events`) expose durable progress.
+
+### Hypotheses, experiments, runs, datasets, artifacts
+
+| Method | Path | Purpose |
+| --- | --- | --- |
+| GET/POST | `/research/{id}/hypotheses` | List or create hypotheses (user-created hypotheses are origin `user`). |
+| GET | `/hypotheses/{id}` | Hypothesis with variables and supporting sources. |
+| GET/POST | `/hypotheses/{id}/experiments` | List or propose experiments for a hypothesis. |
+| GET | `/research/{id}/experiments` | List experiments for a research. |
+| GET | `/experiments/{id}` | Experiment, protocol, configuration snapshot, approval state. |
+| POST | `/experiments/{id}/approve` | Human approval gate. |
+| POST | `/experiments/{id}/reject` | Reject a proposed experiment, optionally with a reason. |
+| POST | `/experiments/{id}/runs` | Execute an approved experiment through the registered implementation. |
+| GET | `/experiments/{id}/runs` | List runs. |
+| GET | `/runs/{id}` | Run with result, environment, prompt versions, and artifact metadata. |
+| GET | `/runs/{id}/metrics` | Deterministically calculated metrics with definitions and limitations. |
+| GET | `/datasets` | List registered workspace datasets. |
+| GET | `/artifacts/{id}` | Download a workspace-scoped artifact. |
+
+Only two experiment types are registered: `llm_stability` and
+`dataset_classification`. Unknown types, arbitrary code, non-allow-listed metrics, and
+invalid parameter combinations are rejected. A completed experiment is immutable; a
+failed experiment can be re-approved and retried. Completed runs record provider/model,
+requested seed, prompt-template version/hash, app version, git commit, environment, and
+artifact SHA-256 values.
+
+### Audit, knowledge graph, reports, and workspace
+
+| Method | Path | Purpose |
+| --- | --- | --- |
+| POST | `/research/{id}/audit` | Run deterministic audit and source metadata verification; returns the audit record. |
+| GET | `/research/{id}/audits` | List audit records with findings. |
+| GET | `/research/{id}/knowledge-graph` | Nodes/edges for question → sources/claims/hypotheses → experiments → runs → conclusions. |
+| POST/GET | `/research/{id}/reports` | Generate or list structured reports. |
+| GET | `/reports/{id}` | Report with ordered, provenance-labelled sections. |
+| GET | `/reports/{id}/export?format=markdown\|html\|json\|pdf` | Download a report export. |
+| GET | `/overview` | Workspace dashboard counts, status distribution, recent activity and findings. |
+| GET | `/workspace` | Current workspace metadata, including API-key name/prefix (never the secret). |
+| GET | `/providers` | Non-secret provider configurations plus `deepseek_key_configured`. |
+| PUT | `/providers/default` | Update provider/model and non-secret generation defaults. No credential fields exist. |
+| GET | `/sources` | Cross-research source browser (`research_id`, `q`, pagination). |
+
+Audit records use `summary` as a structured object (check counts, evidence coverage,
+experiment completion rate, source verification, model-assistance flag). Model review in
+the workflow is advisory; the manual `POST /research/{id}/audit` endpoint runs the
+deterministic checks and metadata verification.
+
+### Still not implemented
+
+- Durable external job queue; workflow execution is in-process (FastAPI `BackgroundTasks`).
+  A server restart can leave a `RUNNING` research needing operator recovery.
+- SSE/WebSocket progress streaming; clients poll research, tasks, and events.
+- Rate limiting is configured but not enforced.
+- Claim/citation/evidence write endpoints (the workflow and services create these).
+- Full-text retrieval, PDF ingestion, and citation-sentence extraction.
 
 ## Example session (implemented endpoints only)
 

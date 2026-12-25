@@ -5,11 +5,37 @@
 
 ## Current state
 
-- **Last completed phase:** Phase 4 — Literature and evidence
-- **Next phase:** Phase 5 — Research workflow and agent runtime
+- **Last completed phase:** Phase 10 — Integration, security, and release preparation
+- **Next phase:** release hardening after 0.1.0 (durable job runner, rate limiting, full
+  semantic evidence review, real-model evaluation campaign)
 - **Date (UTC):** 2026-12-25
 - **Branch:** `main`
 - **Remote:** none configured; nothing has been pushed.
+- **Version:** 0.1.0
+
+### Final verification snapshot (actual runs)
+
+- Backend: **236 passed**, 1 third-party TestClient deprecation warning; PostgreSQL-marked
+  migration test passed with the local `pgserver` runtime.
+- Coverage: `orion_core` **93.90%** (594 statements, 24 missed); coverage gate 85%.
+- Ruff check/format: clean; 193 files formatted.
+- mypy: success, 119 source files.
+- `pip-audit --skip-editable`: one transitive advisory, CVE-2026-137940 in Pillow 13.0.0
+  via ReportLab, with no fixed release available at the time. Accepted and documented in
+  `SECURITY.md`; CI uses the scoped ignore. Not a clean audit result.
+- Offline benchmark: **11/11** cases across 8 categories, recorded in
+  `benchmarks/reports/latest.md` and `latest.json`.
+- Frontend: `npm run build` passed; `npm run lint` 0 errors/0 warnings; Vitest **52/52**
+  passed in 7 files; `npm audit` reports **0 vulnerabilities** after upgrading Vitest to
+  5.1.2 (the earlier install reported critical advisories in Vitest/tinypool).
+- Live browser smoke: all primary pages loaded against a local API with no console
+  errors; screenshots are in `docs/assets/screenshots/`.
+- Live workflow smoke: a real OpenAlex/Crossref metadata search reached the review gate,
+  one approved `llm_stability` experiment ran with the labelled mock provider, the
+  research completed, the audit was `PASSED_WITH_WARNINGS`, and a FINAL report was
+  generated. This verifies the integration path, not real-model research quality.
+- Not verified: Docker image build (Docker unavailable); live DeepSeek calls (no
+  credential configured); real-model benchmark quality.
 
 ## Phase 0 — Repository inspection and architectural baseline
 
@@ -490,3 +516,193 @@ Additional manual verification:
 agent outputs for the seven logical roles, execution limits, retry/repair, pause/cancel
 checkpoints, workflow orchestration through literature → hypotheses → experiment
 design, review gate, and agent/model-invocation records.
+
+## Phase 5 — Research workflow and agent runtime
+
+**Status:** COMPLETED
+
+### Completed
+
+- Agent runtime with seven roles (`PLANNER`, `LITERATURE_ANALYST`,
+  `HYPOTHESIS_GENERATOR`, `EXPERIMENT_DESIGNER`, `RESEARCH_ANALYST`, `AUDITOR`,
+  `REPORT_WRITER`), versioned model prompts with content hashes, typed Pydantic outputs,
+  bounded calls/tokens/wall-clock, one schema-repair attempt, and persisted `AgentRun` /
+  `ModelInvocation` rows.
+- Workflow orchestration with durable research tasks for planning, literature search,
+  literature analysis, hypotheses, experiment design, execution, evaluation, analysis,
+  audit, and reporting.
+- Human review gate, explicit experiment approval, cooperative pause/cancel, failure
+  recovery from `FAILED`, and provider lifecycle management.
+- Deterministic offline demo responder for the `mock` provider, explicitly labelled;
+  model outputs treated as untrusted drafts.
+- `POST /research/{id}/start|pause|resume|cancel|continue` endpoints.
+- Tests for initial workflow, review gate, pending-review blocking, approve/run/continue,
+  pause/resume, cancel, and failure states.
+
+### Files created/modified (high level)
+
+- `packages/agents/**`, `packages/research/src/orion_research/{workflow,demo,providers}.py`.
+- `apps/api/src/orion_api/routes/{research,meta,audits,reports,knowledge}.py` and wiring.
+- `tests/integration/test_agent_runtime.py`, `test_workflow_api.py`.
+- Workflow architecture and ADR-0012.
+
+### Tests / verification
+
+- Workflow integration tests: 5 passed; agent runtime tests: passed.
+- No real DeepSeek calls were made.
+
+## Phase 6 — Hypotheses and controlled experiments
+
+**Status:** COMPLETED
+
+### Completed
+
+- Hypothesis service/API with variables, assumptions, expected observations,
+  falsification criteria, source links, and state transitions.
+- Experiment registry and allow-list: `llm_stability` and `dataset_classification` only.
+  Strict parameter validation, criteria allow-list by type, unknown types rejected.
+- Dataset registration from CSV with SHA-256 checksum, row/column metadata, provenance,
+  and size/row limits; dataset file verification before use.
+- Experiment configuration snapshots with canonical checksums, human approval/rejection,
+  run execution, failed-run retry semantics, immutable completed experiments/runs.
+- Artifacts: result JSON, logs, prediction CSV; content-addressed storage; authenticated
+  workspace-scoped downloads.
+- Reproducibility metadata: provider/model, seed, app version, git commit, environment,
+  prompt template versions/hashes.
+- Tests for approval gating, validation, invalid choice handling, metrics, artifacts,
+  and CSV classification end-to-end.
+
+### Files created/modified
+
+- `packages/hypotheses/**`, `packages/experiments/**`, `packages/storage/**`.
+- `apps/api/src/orion_api/routes/{hypotheses,experiments}.py`.
+- `tests/integration/test_experiments_api.py`, `tests/unit/test_storage.py`.
+
+## Phase 7 — Evaluation, audit, and benchmarks
+
+**Status:** COMPLETED
+
+### Completed
+
+- Metric definitions registry with version, formula, unit, interpretation, limitations,
+  and directionality; pure reference calculations for stability and classification
+  metrics; criteria evaluation and deterministic research-level metrics.
+- Hypothesis decisions from prespecified criteria only; conclusion claims with
+  experiment evidence (support/refute/inconclusive).
+- Independent audit: 13 deterministic checks (sources, citations, evidence, hypotheses,
+  experiments, reproducibility, metric recomputation, dataset checksums, report
+  limitations), source DOI metadata verification, human/method labels, and optional
+  model review marked advisory.
+- Research-level evidence coverage and experiment completion rate.
+- Offline benchmark harness: 11 cases, 8 categories, explicit checks, scoring, Markdown
+  and JSON reports, CLI; 11/11 pass.
+- Tests for metrics, criteria, decisions, audit findings, and benchmark scoring.
+
+### Files created/modified
+
+- `packages/evaluation/**`, `packages/auditor/**`, `packages/benchmarks/**`,
+  `benchmarks/**`, `tests/unit/test_evaluation_metrics.py`,
+  `tests/integration/test_benchmark_harness.py`.
+- Audit/evaluation/benchmark architecture docs and ADRs 0013, 0014, 0016.
+
+## Phase 8 — Reporting
+
+**Status:** COMPLETED
+
+### Completed
+
+- Versioned structured reports with sections built from persisted data: abstract,
+  executive summary, question, methodology, literature, hypotheses, design, results,
+  statistics, evidence assessment, audit findings, limitations, conclusion, references,
+  reproducibility.
+- Per-section provenance, model-narrative labelling, references, and explicit
+  limitations.
+- Markdown, sanitized HTML, JSON, and Unicode-capable PDF exports; bundled DejaVu Sans
+  font and license.
+- Manual report generation endpoint; workflow Report Writer stage.
+
+### Files created/modified
+
+- `packages/reporting/**`, `apps/api/src/orion_api/routes/reports.py`,
+  `packages/reporting/src/orion_reporting/fonts/**`.
+- Reporting architecture and ADR-0015.
+
+## Phase 9 — Web application
+
+**Status:** COMPLETED
+
+### Completed
+
+- React/TypeScript/Vite/Tailwind app under `apps/web` with Connect, Overview, Research
+  index/workspace, Literature, Hypotheses, Experiments, Reports/Audits, Knowledge graph,
+  and Settings pages; responsive shell, light/dark/system theme, accessible controls,
+  loading/empty/error/retry states.
+- Real API integration with typed contracts, authenticated fetch and blob downloads,
+  token verification-before-store, 401 handling, polling, and safe Markdown rendering.
+- Provider settings UI showing only non-secret configuration and a DeepSeek-key boolean;
+  no credential inputs.
+- 52 Vitest tests, lint clean, production build passing.
+- Lead-run live browser smoke (Playwright) against a local API: dashboard, research
+  workspace, literature, hypotheses, experiments, reports, graph, settings loaded without
+  console errors; screenshots captured under `docs/assets/screenshots/`.
+- API/frontend contract reconciliation: overview, workspace, providers, reports,
+  experiments/runs, audit summary, knowledge graph.
+
+### Files created/modified
+
+- `apps/web/**`; frontend architecture doc; screenshots.
+
+### Limitations
+
+- No manual experiment/dataset creation UI; catalog/report-reference resolution reads at
+  most 100 records per collection; no browser E2E harness is committed (Lead smoke used a
+  temporary Playwright install); polling rather than SSE.
+
+## Phase 10 — Integration, security, and release preparation
+
+**Status:** COMPLETED
+
+### Completed
+
+- End-to-end API tests covering the complete workflow; security checks for workspace
+  isolation, auth, secret exclusion, allow-listed execution, and prompt-injection
+  metadata; contract tests for provider/literature clients.
+- CI workflow: backend lint/format/type/tests/coverage/benchmark/dependency-audit;
+  frontend lint/tests/build; Docker image build job (not executed locally).
+- Documentation and community files: README, architecture docs, ADRs 0012–0016, API
+  reference, threat model, security policy, contributing guide, code of conduct, release
+  checklist, changelog, benchmark reports, screenshots.
+- Static checks and test/benchmark results recorded above.
+
+### Verification actually run
+
+```bash
+cd ORION
+export UV_CACHE_DIR="$PWD/.uv-cache"
+uv run --no-sync pytest -q                                       # 236 passed
+uv run --no-sync pytest -q --cov=orion_core --cov-fail-under=85  # 93.90%
+uv run --no-sync ruff check .                                    # clean
+uv run --no-sync ruff format --check .                           # 193 files
+uv run --no-sync mypy packages apps infrastructure               # success, 119 files
+uv run --no-sync pip-audit --skip-editable                       # 1 advisory (Pillow)
+uv run --no-sync orion-benchmark --format markdown               # 11/11
+cd apps/web && npm run build && npm run lint && npm test          # pass; 52/52
+```
+
+### Known issues / limitations
+
+- Docker image build was not executed (Docker unavailable).
+- Live DeepSeek calls were not verified; only the adapter contracts and mock path.
+- `pip-audit` is not clean: accepted Pillow 13.0.0 advisory, documented in SECURITY.md.
+- The workflow background runner is in-process; no durable queue, no crash sweep, no
+  cross-process lock; pause/cancel are cooperative at stage boundaries.
+- No API rate limiting; no SSE/WebSocket; semantic claim support remains human/model
+  assessment (model advice is not verification).
+- Only two experiment types; dataset classification uses a single split.
+- Benchmark results use mock/deterministic fixtures and do not measure real model quality.
+
+### Next phase
+
+Release hardening after 0.1.0: durable worker/queue, API rate limiting, recovery sweeper,
+re-evaluate the Pillow advisory/upgrade, live DeepSeek evaluation campaign, richer
+semantic evidence review, and broader experiment registry.

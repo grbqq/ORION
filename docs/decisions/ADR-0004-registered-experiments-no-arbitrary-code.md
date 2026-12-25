@@ -51,5 +51,6 @@ it does not support.
   inconclusive; the report must state this limitation rather than simulate an outcome.
 - The two initial types (`llm_stability`, `dataset_classification`) exercise both model
   nondeterminism and a ground-truthed statistical workflow.
-- `apps/worker` remains a trusted application entrypoint; untrusted agent output cannot
-  reach it as code.
+- No separate `apps/worker` exists in the 0.1.0 release; experiment execution is reached
+  only through the API service/orchestrator. Any future worker must call the same
+  registry and must never evaluate model output as code.

@@ -5,11 +5,10 @@
 | Directory | Purpose |
 | --- | --- |
 | `tests/unit/` | Pure functions: config, security, logging, state machines, metrics, experiment calculations |
-| `tests/integration/` | Database sessions, migrations, service transactions, API-to-service behaviour |
+| `tests/integration/` | Database sessions, migrations, service transactions, API-to-service behaviour, workflow/E2E, security regressions, benchmark harness |
 | `tests/contract/` | Package boundaries, provider interfaces, output schemas |
-| `tests/end_to_end/` | A complete research workflow with deterministic providers/fixtures |
-| `tests/security/` | Authentication, workspace isolation, traversal, secret exposure, unsafe execution |
-| `tests/benchmarks/` | Reference checks for benchmark categories and metric implementations |
+| `apps/web/src/**/*.test.ts` | Frontend unit tests (Vitest): format/status/URL/error/graph/reference helpers and API client |
+| `benchmarks/` | Offline benchmark suite (`orion-benchmark`) and committed reports |
 
 Run everything:
 
@@ -86,10 +85,27 @@ Security tests must verify at least:
 - unknown experiment types or unregistered code paths are rejected;
 - untrusted source text/model output is treated as data, not instructions;
 - HTML exports sanitise script payloads;
-- rate limits apply to expensive operations.
+- rate limiting is not implemented yet; do not deploy internet-facing without an edge
+  rate limiter and treat this as a release blocker for public SaaS use.
 
 ## 7. CI
 
 GitHub Actions runs lint, format, type checking, tests (including PostgreSQL integration
-via a service container), coverage, dependency audit, frontend build, and a Docker image
-build. CI results are not available locally; see `STATUS.md` for what was actually run.
+via a service container), coverage, the offline benchmark, dependency audit, frontend
+lint/tests/build, and a Docker image build. CI results are not available locally; see
+`STATUS.md` for what was actually run. The audit gate ignores the documented Pillow
+advisory CVE-2026-137940 until a fixed release exists.
+
+
+## 8. Benchmark and frontend verification
+
+```bash
+uv run orion-benchmark --format markdown
+uv run orion-benchmark --format json --output /tmp/orion-benchmark.json
+cd apps/web && npm test && npm run lint && npm run build
+```
+
+The benchmark suite uses temporary SQLite databases, a deterministic literature fixture,
+and the labelled mock provider. It is offline by design. Frontend tests are Vitest unit
+tests; the live browser smoke described in STATUS used a temporary Playwright install not
+committed to the repository.

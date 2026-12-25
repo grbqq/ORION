@@ -61,7 +61,7 @@ flowchart TB
 | Layer | Responsibility | Must not contain |
 | --- | --- | --- |
 | Presentation (`apps/web`) | Research workspace, visualisation, forms, empty/error states | Hardcoded research statistics or secrets |
-| API (`apps/api`) | Routing, request validation, authentication, rate limits, pagination, error envelope, OpenAPI | Research business rules or SQL |
+| API (`apps/api`) | Routing, request validation, authentication, pagination, error envelope, OpenAPI | Research business rules or SQL |
 | Application (`packages/research` + module services) | Workflow orchestration, agent coordination, experiment approval/execution, evaluation, auditing, report generation | HTTP-specific concerns |
 | Domain (`packages/core/domain`) | Entities, enums, state machines, validation rules, invariant and error definitions | FastAPI, SQLAlchemy, HTTPX, provider SDKs |
 | Infrastructure (`infrastructure/`) | SQLAlchemy models and repositories, Alembic migrations, session management, storage index, execution environment metadata | Research policy, prompt content, editorial decisions |
@@ -77,10 +77,9 @@ does not import SQLAlchemy, FastAPI, HTTPX, or any provider code.
   `/api/v1/health`, `/api/v1/ready`, and as aliases at `/health` and `/ready`.
 - The initial deployment is **single-workspace per API key**, local single-user,
   PostgreSQL-backed, with artefacts stored on a local filesystem volume.
-- Long-running workflow steps run in an in-process FastAPI background worker for the
-  initial release. `apps/worker` provides a controlled single-research worker
-  entrypoint that uses the same orchestration code. Durable queue semantics and
-  crash-resume guarantees are explicit limitations, not implied features.
+- Long-running workflow steps run in an in-process FastAPI background task for the
+  initial release. There is no separate `apps/worker` process, durable queue, lease,
+  or crash-resume guarantee yet; these are explicit limitations, not implied features.
 - No Redis, Kafka, Kubernetes, or graph database is used. PostgreSQL is the source of
   truth; NetworkX builds transient graph analyses from relational data.
 - No arbitrary model-generated code is executed. Only registered experiment
