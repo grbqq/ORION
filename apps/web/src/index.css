@@ -1,0 +1,304 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ---------------------------------------------------------------------------
+   ORION design tokens
+   A quiet, instrument-like research surface: warm paper in light mode, deep
+   green-black in dark mode, with a petrol accent and a persistent dark rail.
+   Color tokens are space-separated RGB channels so Tailwind opacity modifiers
+   (e.g. bg-accent/10) keep working.
+   --------------------------------------------------------------------------- */
+@layer base {
+  :root {
+    color-scheme: light;
+
+    --canvas: 246 245 241;
+    --surface: 255 255 255;
+    --surface-subtle: 249 248 245;
+    --surface-raised: 255 255 255;
+
+    --ink: 24 33 31;
+    --ink-soft: 54 68 64;
+    --muted: 96 110 105;
+
+    --line: 226 225 218;
+    --line-strong: 203 203 194;
+
+    --accent: 15 98 92;
+    --accent-strong: 11 78 73;
+    --accent-soft: 231 243 241;
+    --on-accent: 255 255 255;
+
+    --success: 24 118 77;
+    --success-soft: 231 245 238;
+    --warning: 150 91 6;
+    --warning-soft: 251 242 222;
+    --danger: 182 32 32;
+    --danger-soft: 253 235 233;
+    --danger-fg: 255 255 255;
+    --info: 29 90 155;
+    --info-soft: 232 241 252;
+    --violet: 94 63 154;
+    --violet-soft: 241 237 251;
+
+    --sidebar-bg: 13 28 26;
+    --sidebar-ink: 232 240 237;
+    --sidebar-muted: 148 167 161;
+    --sidebar-line: 32 51 48;
+    --sidebar-active: 30 56 52;
+    --sidebar-accent: 104 209 195;
+
+    --chart-1: 15 98 92;
+    --chart-2: 37 99 158;
+    --chart-3: 161 98 7;
+    --chart-4: 26 122 79;
+    --chart-5: 109 74 166;
+    --chart-6: 116 124 120;
+  }
+
+  .dark {
+    color-scheme: dark;
+
+    --canvas: 9 15 14;
+    --surface: 16 24 22;
+    --surface-subtle: 20 29 27;
+    --surface-raised: 22 32 30;
+
+    --ink: 233 239 236;
+    --ink-soft: 203 214 210;
+    --muted: 147 163 158;
+
+    --line: 34 48 45;
+    --line-strong: 50 68 64;
+
+    --accent: 89 197 184;
+    --accent-strong: 126 217 206;
+    --accent-soft: 19 47 43;
+    --on-accent: 5 24 22;
+
+    --success: 96 201 146;
+    --success-soft: 18 45 32;
+    --warning: 233 178 92;
+    --warning-soft: 48 37 18;
+    --danger: 245 132 122;
+    --danger-soft: 53 24 23;
+    --danger-fg: 45 11 9;
+    --info: 124 173 238;
+    --info-soft: 19 35 56;
+    --violet: 175 151 241;
+    --violet-soft: 34 29 56;
+
+    --sidebar-bg: 8 17 16;
+    --sidebar-ink: 232 240 237;
+    --sidebar-muted: 143 163 157;
+    --sidebar-line: 25 41 38;
+    --sidebar-active: 22 43 40;
+    --sidebar-accent: 104 209 195;
+
+    --chart-1: 89 197 184;
+    --chart-2: 124 173 238;
+    --chart-3: 233 178 92;
+    --chart-4: 96 201 146;
+    --chart-5: 175 151 241;
+    --chart-6: 160 173 168;
+  }
+
+  *,
+  ::before,
+  ::after {
+    border-color: rgb(var(--line));
+  }
+
+  html {
+    -webkit-text-size-adjust: 100%;
+    scroll-behavior: smooth;
+  }
+
+  body {
+    background-color: rgb(var(--canvas));
+    color: rgb(var(--ink));
+    min-height: 100%;
+    font-synthesis-weight: none;
+  }
+
+  ::selection {
+    background-color: rgb(var(--accent) / 0.24);
+  }
+
+  :focus-visible {
+    outline: 2px solid rgb(var(--accent));
+    outline-offset: 2px;
+  }
+
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+
+  dialog {
+    padding: 0;
+    border: none;
+    background: transparent;
+    color: inherit;
+    max-width: none;
+    max-height: none;
+    overflow: visible;
+  }
+
+  dialog::backdrop {
+    background-color: rgb(5 12 11 / 0.58);
+    backdrop-filter: blur(2px);
+  }
+
+  dialog[open] {
+    animation: dialog-fade 140ms ease-out both;
+  }
+
+  dialog[open] > * {
+    animation: rise-in 180ms ease-out both;
+  }
+
+  @keyframes dialog-fade {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+
+  @media (min-width: 1024px) {
+    ::-webkit-scrollbar {
+      width: 11px;
+      height: 11px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgb(var(--line-strong));
+      border-radius: 999px;
+      border: 3px solid rgb(var(--canvas));
+    }
+  }
+}
+
+@layer components {
+  /* Small uppercase metadata label used for section eyebrows and table headers. */
+  .eyebrow {
+    @apply text-[11px] font-semibold uppercase tracking-[0.14em] text-muted;
+  }
+
+  .meta-mono {
+    @apply font-mono text-[11px] tracking-tight text-muted;
+  }
+
+  .link {
+    @apply font-medium text-accent underline decoration-accent/30 underline-offset-[3px] transition-colors hover:decoration-accent;
+  }
+
+  .surface-hover {
+    @apply transition-colors hover:border-line-strong hover:bg-surface-subtle;
+  }
+
+  .field-base {
+    @apply w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm text-ink placeholder:text-muted/70 shadow-[inset_0_1px_2px_rgb(9_20_18/0.03)] transition-colors focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/25 disabled:cursor-not-allowed disabled:bg-surface-subtle disabled:opacity-70;
+  }
+
+  .skip-link {
+    @apply fixed left-3 top-3 z-[100] -translate-y-20 rounded-md bg-accent px-4 py-2 text-sm font-semibold text-accent-fg shadow-raised transition-transform focus:translate-y-0;
+  }
+}
+
+/* ---------------------------------------------------------------------------
+   Rendered research report markdown
+   react-markdown never receives rehype-raw, so HTML in report content stays
+   inert text and is never injected into the DOM.
+   --------------------------------------------------------------------------- */
+@layer components {
+  .markdown {
+    @apply text-[15px] leading-7 text-ink;
+  }
+  .markdown > :first-child {
+    margin-top: 0;
+  }
+  .markdown > :last-child {
+    margin-bottom: 0;
+  }
+  .markdown h1,
+  .markdown h2,
+  .markdown h3,
+  .markdown h4 {
+    @apply mt-7 font-serif font-semibold tracking-tight text-ink;
+  }
+  .markdown h1 {
+    @apply border-b border-line pb-2 text-2xl;
+  }
+  .markdown h2 {
+    @apply border-b border-line pb-1.5 text-xl;
+  }
+  .markdown h3 {
+    @apply text-lg;
+  }
+  .markdown h4 {
+    @apply text-base;
+  }
+  .markdown p {
+    @apply my-3.5;
+  }
+  .markdown a {
+    @apply font-medium text-accent underline decoration-accent/40 underline-offset-2 hover:decoration-accent;
+  }
+  .markdown strong {
+    @apply font-semibold text-ink;
+  }
+  .markdown ul {
+    @apply my-3.5 list-disc space-y-1.5 pl-5 marker:text-muted;
+  }
+  .markdown ol {
+    @apply my-3.5 list-decimal space-y-1.5 pl-5 marker:text-muted;
+  }
+  .markdown li > p {
+    @apply my-1;
+  }
+  .markdown blockquote {
+    @apply my-4 border-l-2 border-accent/50 bg-surface-subtle py-2 pl-4 pr-3 text-ink-soft;
+  }
+  .markdown code {
+    @apply rounded bg-surface-subtle px-1.5 py-0.5 font-mono text-[13px] text-ink;
+  }
+  .markdown pre {
+    @apply my-4 overflow-x-auto rounded-lg border border-line bg-surface-subtle p-4;
+  }
+  .markdown pre code {
+    @apply bg-transparent p-0 text-[13px] leading-6;
+  }
+  .markdown table {
+    @apply my-4 block w-full overflow-x-auto border-collapse text-left text-sm;
+  }
+  .markdown th {
+    @apply border-b border-line-strong bg-surface-subtle px-3 py-2 text-xs font-semibold uppercase tracking-wide text-ink-soft;
+  }
+  .markdown td {
+    @apply border-b border-line px-3 py-2 align-top;
+  }
+  .markdown hr {
+    @apply my-6 border-line;
+  }
+  .markdown img {
+    @apply hidden;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}

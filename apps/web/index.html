@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en" class="h-full">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#0e1e1c" />
+    <meta
+      name="description"
+      content="ORION — a scientific research workspace for evidence-grounded hypotheses, experiments, audits, and reports."
+    />
+    <title>ORION · Research workspace</title>
+    <script>
+      // Apply the saved theme before first paint to avoid a flash of the wrong palette.
+      (function () {
+        try {
+          var stored = localStorage.getItem('orion.theme');
+          var prefersDark =
+            window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+          var dark = stored === 'dark' || ((stored === 'system' || !stored) && prefersDark);
+          document.documentElement.classList.toggle('dark', dark);
+        } catch (error) {
+          /* localStorage may be unavailable; fall back to the light palette */
+        }
+      })();
+    </script>
+  </head>
+  <body class="h-full bg-canvas font-sans text-ink antialiased">
+    <div id="root" class="min-h-full"></div>
+    <noscript>ORION needs JavaScript enabled to run this research workspace.</noscript>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
