@@ -10,8 +10,12 @@
   semantic evidence review, real-model evaluation campaign)
 - **Date (UTC):** 2026-12-25
 - **Branch:** `main`
-- **Remote:** none configured; nothing has been pushed.
+- **Remote:** public GitHub repository at <https://github.com/grbqq/ORION>; `main` pushed.
 - **Version:** 0.1.0
+
+> Phase sections below are historical records of what was verified at the time. Statements
+> such as "CI has not run" reflect that earlier point; they are superseded by the final
+> snapshot and the post-release verification section at the end of this file.
 
 ### Final verification snapshot (actual runs)
 
@@ -28,13 +32,15 @@
 - Frontend: `npm run build` passed; `npm run lint` 0 errors/0 warnings; Vitest **52/52**
   passed in 7 files; `npm audit` reports **0 vulnerabilities** after upgrading Vitest to
   5.1.2 (the earlier install reported critical advisories in Vitest/tinypool).
+- CI: GitHub Actions run [51844630603](https://github.com/grbqq/ORION/actions/runs/51844630603)
+  passed all three jobs: backend, frontend, and Docker API image build.
 - Live browser smoke: all primary pages loaded against a local API with no console
   errors; screenshots are in `docs/assets/screenshots/`.
 - Live workflow smoke: a real OpenAlex/Crossref metadata search reached the review gate,
   one approved `llm_stability` experiment ran with the labelled mock provider, the
   research completed, the audit was `PASSED_WITH_WARNINGS`, and a FINAL report was
   generated. This verifies the integration path, not real-model research quality.
-- Not verified: Docker image build (Docker unavailable); live DeepSeek calls (no
+- Not verified: Docker Compose runtime in this environment; live DeepSeek calls (no
   credential configured); real-model benchmark quality.
 
 ## Phase 0 — Repository inspection and architectural baseline
@@ -691,7 +697,8 @@ cd apps/web && npm run build && npm run lint && npm test          # pass; 52/52
 
 ### Known issues / limitations
 
-- Docker image build was not executed (Docker unavailable).
+- Docker Compose was not executed in this environment; the Docker API image build is
+  verified by GitHub Actions CI.
 - Live DeepSeek calls were not verified; only the adapter contracts and mock path.
 - `pip-audit` is not clean: accepted Pillow 13.0.0 advisory, documented in SECURITY.md.
 - The workflow background runner is in-process; no durable queue, no crash sweep, no
@@ -706,3 +713,24 @@ cd apps/web && npm run build && npm run lint && npm test          # pass; 52/52
 Release hardening after 0.1.0: durable worker/queue, API rate limiting, recovery sweeper,
 re-evaluate the Pillow advisory/upgrade, live DeepSeek evaluation campaign, richer
 semantic evidence review, and broader experiment registry.
+
+
+## Post-release verification — GitHub upload and CI
+
+**Status:** COMPLETED
+
+- Public repository created at <https://github.com/grbqq/ORION>; `main` tracks
+  `origin/main`.
+- First CI run failed before jobs started because a job-level `if` used `hashFiles`,
+  which GitHub Actions does not allow there. The condition was removed and the workflow
+  validated with `actionlint`.
+- The Docker build then revealed that `packages/storage` had been hidden from Git by the
+  old `.gitignore` rule `storage/`. The ignore rules are now repository-root anchored,
+  and the storage package is tracked. This was a real remote-clone defect caught by CI.
+- Backend CI failed when `ORION_ENVIRONMENT=test` was set because a defaults test did
+  not isolate itself from ambient environment variables. The test now clears
+  `ORION_*`/`DEEPSEEK_API_KEY` variables for that assertion.
+- Final run: [51844630603](https://github.com/grbqq/ORION/actions/runs/51844630603) —
+  backend, frontend, and Docker image build all passed.
+- The 0.1.0 benchmark report still reflects its earlier recorded environment; the
+  benchmark also ran successfully in CI.

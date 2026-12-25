@@ -279,11 +279,13 @@ model.
 | Static analysis | Ruff, formatting, and mypy clean; `pip-audit` has one documented Pillow advisory (below) |
 | Benchmark | **11/11** offline cases across 8 categories |
 | Frontend | **52 Vitest tests**, production build, ESLint clean, `npm audit` 0 vulnerabilities |
+| CI | GitHub Actions: backend (lint, format, types, tests, coverage, benchmark, audit), frontend (audit, lint, tests, build), and **Docker API image build** all pass ([run](https://github.com/grbqq/ORION/actions/runs/51844630603)) |
 | Live smoke | Real OpenAlex/Crossref metadata workflow with labelled mock provider; all primary pages loaded without console errors |
 
-**Not verified locally:** Docker image build (Docker unavailable); live DeepSeek calls
-(no credential configured); real-model research quality. These are stated as
-limitations, not hidden.
+**Verified in CI:** the Docker image builds successfully in GitHub Actions. **Not
+verified:** Docker Compose runtime in this environment; live DeepSeek calls (no
+credential configured); real-model research quality. These are stated as limitations,
+not hidden.
 
 `pip-audit` reports **CVE-2026-137940** in Pillow 13.0.0, a transitive dependency of
 ReportLab used for text-only PDF export. No fixed Pillow release was available at the
@@ -306,9 +308,8 @@ a fix exists.
   automatically established. Full-text and PDF ingestion are not implemented.
 - Model review is advisory; benchmark results use the mock provider and do not measure
   real model quality.
-- Docker Compose and the image build are provided but were not executed in the
-  development environment. The first CI/Docker run should be treated as a verification
-  step, not an already-passed result.
+- Docker Compose is provided but was not executed in the development environment. The
+  Docker API image build is verified by GitHub Actions CI.
 - The frontend has no manual experiment/dataset creation UI; datasets and experiments are
   created via the API or workflow. Some list views read the first 100 records.
 - There is no role-based access control; a workspace key has full workspace access.

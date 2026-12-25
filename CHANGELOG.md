@@ -35,14 +35,21 @@ public release exists.
 - Frontend production build, ESLint, and 52 Vitest tests passed; `npm audit` clean
   after a Vitest 5.1.2 upgrade (see final engineering report for exact commands).
 - Benchmark suite 11/11 (mock provider, deterministic literature fixture).
-- No remote push; no live DeepSeek call verified in this environment.
+- Published to the public repository at <https://github.com/grbqq/ORION>; CI and Docker
+  image build passed on GitHub Actions. No live DeepSeek call was verified.
 - `pip-audit` reports CVE-2026-137940 in Pillow 13.0.0 (transitive via ReportLab) with
   no fixed release available at the time; accepted and documented in SECURITY.md.
+
+### Fixed after first GitHub CI run
+
+- Removed an invalid job-level `hashFiles` condition from the workflow.
+- Tracked `packages/storage` (previously hidden by a broad `storage/` gitignore rule).
+- Isolated the default-settings test from ambient `ORION_*` environment variables.
 
 ### Known limitations
 
 - Workflow background execution is in-process (no durable queue/crash sweeper).
 - Rate limiting is configured but not enforced.
 - Sources are metadata/abstract-level; semantic support is not automatically verified.
-- Docker was not executed locally; the image build remains unverified in this
-  environment.
+- Docker Compose was not executed locally; the Docker API image build is verified by
+  GitHub Actions.
