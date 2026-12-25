@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import os
+
 import pytest
 from pydantic import ValidationError
 
@@ -7,7 +9,11 @@ from orion_core import __version__
 from orion_core.config import Settings
 
 
-def test_defaults_are_local_and_safe() -> None:
+def test_defaults_are_local_and_safe(monkeypatch: pytest.MonkeyPatch) -> None:
+    # Defaults must be tested independently of ambient CI/user environment variables.
+    for key in list(os.environ):
+        if key.startswith("ORION_") or key == "DEEPSEEK_API_KEY":
+            monkeypatch.delenv(key, raising=False)
     settings = Settings(_env_file=None)
     assert settings.environment == "development"
     assert settings.database_backend == "sqlite"
