@@ -391,6 +391,7 @@ def test_provider_and_workspace_endpoints_never_expose_secrets(
     assert body["items"] and body["items"][0]["provider"] == "mock"
     assert body["items"][0]["deepseek_key_configured"] is False
     assert body["deepseek_key_configured"] is False
+    assert body["paid_provider_calls_allowed"] is False
     text = providers.text.lower()
     assert "api_key" not in text and "secret" not in text
     updated = client.put(

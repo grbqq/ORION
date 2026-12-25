@@ -10,10 +10,12 @@ requires-python = ">=3.12"
 license = "Apache-2.0"
 authors = [{ name = "ORION Maintainers" }]
 dependencies = [
+    "orion-agents",
     "orion-core",
     "orion-evaluation",
     "orion-infrastructure",
     "orion-literature",
+    "orion-providers",
     "orion-storage",
     "pydantic>=2.10,<3",
     "sqlalchemy>=2.0.36,<2.1",

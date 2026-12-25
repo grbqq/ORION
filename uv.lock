@@ -1278,10 +1278,12 @@ name = "orion-auditor"
 version = "0.1.0"
 source = { editable = "packages/auditor" }
 dependencies = [
+    { name = "orion-agents" },
     { name = "orion-core" },
     { name = "orion-evaluation" },
     { name = "orion-infrastructure" },
     { name = "orion-literature" },
+    { name = "orion-providers" },
     { name = "orion-storage" },
     { name = "pydantic" },
     { name = "sqlalchemy" },
@@ -1289,10 +1291,12 @@ dependencies = [
 
 [package.metadata]
 requires-dist = [
+    { name = "orion-agents", editable = "packages/agents" },
     { name = "orion-core", editable = "packages/core" },
     { name = "orion-evaluation", editable = "packages/evaluation" },
     { name = "orion-infrastructure", editable = "infrastructure" },
     { name = "orion-literature", editable = "packages/literature" },
+    { name = "orion-providers", editable = "packages/providers" },
     { name = "orion-storage", editable = "packages/storage" },
     { name = "pydantic", specifier = ">=2.10,<3" },
     { name = "sqlalchemy", specifier = ">=2.0.36,<2.1" },

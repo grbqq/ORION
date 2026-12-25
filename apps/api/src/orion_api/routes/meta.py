@@ -49,6 +49,7 @@ class ProviderRead(BaseModel):
 class ProviderListResponse(BaseModel):
     items: list[ProviderRead]
     deepseek_key_configured: bool
+    paid_provider_calls_allowed: bool
 
 
 class ProviderUpdate(BaseModel):
@@ -302,6 +303,7 @@ def list_providers(
     return ProviderListResponse(
         items=[_provider_read(record, settings) for record in records],
         deepseek_key_configured=_deepseek_configured(settings),
+        paid_provider_calls_allowed=bool(getattr(settings, "allow_paid_provider_calls", False)),
     )
 
 

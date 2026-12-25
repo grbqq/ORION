@@ -49,4 +49,9 @@ def build_workspace_provider(
     config = provider_config_from_record(record)
     if config.provider == "mock":
         return MockProvider(model_id=config.model, responder=demo_responder)
+    if not settings.allow_paid_provider_calls:
+        raise ProviderConfigurationError(
+            "Paid model-provider calls are disabled. Set ORION_ALLOW_PAID_PROVIDER_CALLS=true "
+            "only after reviewing provider pricing and run limits."
+        )
     return build_provider(config, settings)

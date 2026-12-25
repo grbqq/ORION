@@ -19,6 +19,7 @@ from orion_api import __version__
 from orion_api.errors import install_exception_handlers
 from orion_api.middleware import ObservabilityMiddleware
 from orion_api.routes import audits as audit_routes
+from orion_api.routes import evidence_verification as evidence_routes
 from orion_api.routes import experiments as experiment_routes
 from orion_api.routes import health as health_routes
 from orion_api.routes import hypotheses as hypothesis_routes
@@ -123,6 +124,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(literature_routes.router, prefix=prefix)
     app.include_router(hypothesis_routes.router, prefix=prefix)
     app.include_router(experiment_routes.router, prefix=prefix)
+    app.include_router(evidence_routes.router, prefix=prefix)
     app.include_router(audit_routes.router, prefix=prefix)
     app.include_router(report_routes.router, prefix=prefix)
     app.include_router(knowledge_routes.router, prefix=prefix)

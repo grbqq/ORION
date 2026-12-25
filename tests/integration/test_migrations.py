@@ -55,6 +55,12 @@ def _assert_schema_and_constraints(url: str, tmp_path: Path, *, postgres: bool) 
         assert expected <= tables
         assert "alembic_version" in tables
 
+        agent_checks = " ".join(
+            str(item.get("sqltext", ""))
+            for item in inspect(engine).get_check_constraints("agent_runs")
+        )
+        assert "EVIDENCE_VERIFIER" in agent_checks
+        assert "workflow_jobs" in tables
         if postgres:
             dataset_columns = {
                 column["name"]: column for column in inspect(engine).get_columns("datasets")

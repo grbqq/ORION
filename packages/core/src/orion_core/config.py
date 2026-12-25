@@ -77,6 +77,10 @@ class Settings(BaseSettings):
     )
     deepseek_base_url: str = "https://api.deepseek.com"
     deepseek_default_model: str = "deepseek-flash"
+    # Paid providers are disabled unless the operator explicitly opts in. This prevents
+    # accidental spend when credentials are present in the environment. Change this only
+    # after reviewing provider pricing and the bounded agent/experiment limits.
+    allow_paid_provider_calls: bool = False
     provider_timeout_seconds: float = Field(default=60.0, gt=0, le=600)
     provider_max_retries: int = Field(default=2, ge=0, le=5)
     literature_contact_email: str | None = None

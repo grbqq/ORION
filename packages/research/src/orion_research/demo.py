@@ -236,6 +236,31 @@ def _research_analyst(data: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+def _evidence_verifier(data: dict[str, Any]) -> dict[str, Any]:
+    citations = _dicts(data.get("citations"))
+    assessments = []
+    for citation in citations:
+        assessments.append(
+            {
+                "source_key": str(citation.get("source_key", "")),
+                "verdict": "INCONCLUSIVE",
+                "confidence": 0.5,
+                "rationale": (
+                    "The offline demo verifier does not perform semantic support assessment; "
+                    "this advisory proposal is inconclusive."
+                ),
+                "excerpt": None,
+            }
+        )
+    return {
+        "assessments": assessments,
+        "summary": (
+            "Offline demo verifier: all source-level support proposals are inconclusive and "
+            "require human judgment or a real model."
+        ),
+    }
+
+
 def _auditor(data: dict[str, Any]) -> dict[str, Any]:
     return {
         "summary": (
@@ -311,6 +336,8 @@ def demo_responder(request: GenerationRequest) -> dict[str, Any]:
         return _research_analyst(data)
     if role == "AUDITOR":
         return _auditor(data)
+    if role == "EVIDENCE_VERIFIER":
+        return _evidence_verifier(data)
     if role == "REPORT_WRITER":
         return _report_writer(data)
     raise ProviderError(

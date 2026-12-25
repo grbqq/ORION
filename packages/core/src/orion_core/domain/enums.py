@@ -71,6 +71,7 @@ class AgentRole(StrEnum):
     RESEARCH_ANALYST = "RESEARCH_ANALYST"
     AUDITOR = "AUDITOR"
     REPORT_WRITER = "REPORT_WRITER"
+    EVIDENCE_VERIFIER = "EVIDENCE_VERIFIER"
 
 
 class AgentRunStatus(StrEnum):
@@ -122,6 +123,19 @@ class ClaimSupportStatus(StrEnum):
     SUPPORTED_BY_EXPERIMENT = "SUPPORTED_BY_EXPERIMENT"
     REFUTED_BY_EXPERIMENT = "REFUTED_BY_EXPERIMENT"
     INCONCLUSIVE = "INCONCLUSIVE"
+
+
+class SupportVerdict(StrEnum):
+    SUPPORTS = "SUPPORTS"
+    CONTRADICTS = "CONTRADICTS"
+    INCONCLUSIVE = "INCONCLUSIVE"
+
+
+class SupportReviewStatus(StrEnum):
+    PROPOSED = "PROPOSED"
+    ACCEPTED = "ACCEPTED"
+    REJECTED = "REJECTED"
+    SUPERSEDED = "SUPERSEDED"
 
 
 class CitationVerificationStatus(StrEnum):

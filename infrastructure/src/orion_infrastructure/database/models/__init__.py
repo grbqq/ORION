@@ -15,6 +15,7 @@ from orion_infrastructure.database.models.evaluation import (
     MetricDefinition,
     MetricResult,
 )
+from orion_infrastructure.database.models.evidence_verification import ClaimSupportAssessment
 from orion_infrastructure.database.models.experiments import (
     Artifact,
     Dataset,
@@ -53,6 +54,7 @@ __all__ = [
     "AuditRecord",
     "Citation",
     "Claim",
+    "ClaimSupportAssessment",
     "Dataset",
     "EvaluationRun",
     "EvidenceRecord",
