@@ -5,8 +5,8 @@
 
 ## Current state
 
-- **Last completed phase:** Phase 1 — Project foundation
-- **Next phase:** Phase 2 — Domain core and database
+- **Last completed phase:** Phase 2 — Domain core and database
+- **Next phase:** Phase 3 — Provider infrastructure
 - **Date (UTC):** 2026-12-25
 - **Branch:** `main`
 - **Remote:** none configured; nothing has been pushed.
@@ -183,3 +183,117 @@ uv run --no-sync pip-audit --skip-editable
 ORM schema, Alembic initial migration, bootstrap/auth with workspace-scoped API keys,
 project/research services and routes, workspace isolation, and migration tests
 (including PostgreSQL via `pgserver`/CI).
+
+## Phase 2 — Domain core and database
+
+**Status:** COMPLETED
+
+### Completed
+
+- Implemented domain enums and pure state machines for projects, research,
+  hypotheses, experiments, and experiment runs, with invalid transitions rejected as
+  `409 invalid_state_transition`.
+- Implemented the complete ORM schema: 31 tables covering identity, research, AI
+  execution, literature/evidence, hypotheses, experiments/datasets/artifacts,
+  evaluation, audit, and reporting.
+  - UUID primary keys, workspace scope, UTC timestamps, foreign keys, check
+    constraints, unique constraints, and partial unique indexes.
+  - JSON columns use JSONB on PostgreSQL and JSON on SQLite.
+  - Split ORM package under `infrastructure/src/orion_infrastructure/database/models/`.
+- Created the initial Alembic migration (`fc6c4f61f46c`).
+- Implemented API-key authentication with SHA-256 hashed keys, revocation checks,
+  `last_used_at` updates, and workspace-scoped principals.
+- Implemented the `orion-bootstrap` CLI (also `python -m orion_api.bootstrap`):
+  migration check, workspace/user/provider-config creation, one-time key output.
+- Implemented project CRUD and research creation/read/tasks/events services and HTTP
+  routes with pagination, validation, consistent error envelopes, and workspace
+  isolation.
+- Implemented project lifecycle policy: draft activation on first research, read-only
+  archived projects, refusal to delete projects with research, refusal to close
+  projects with active research.
+- Implemented research event recording and an internal status-transition helper used
+  by tests and later workflow phases.
+- Added domain event constants in `orion_core.events`.
+- Updated README, development guide, data architecture, and wrote
+  `docs/api/API_REFERENCE.md`.
+- Extended test fixtures with database schema setup, workspace bootstrap, two-workspace
+  isolation support, and auth headers.
+
+### Files created
+
+- `infrastructure/src/orion_infrastructure/database/models/`: `common.py`, `identity.py`,
+  `research.py`, `agents.py`, `literature.py`, `hypotheses.py`, `experiments.py`,
+  `evaluation.py`, `verification.py`, `reporting.py`, `__init__.py`.
+- `infrastructure/migrations/versions/fc6c4f61f46c_initial_orion_schema.py`.
+- `packages/core/src/orion_core/domain/`: enums, state machines, shared types.
+- `packages/core/src/orion_core/events/`.
+- `packages/research/`: distribution with auth, project service, research service,
+  schemas, events, pagination.
+- `apps/api/src/orion_api/`: `auth.py`, `bootstrap.py`, `startup.py`,
+  `routes/projects.py`, `routes/research.py`.
+- Tests: `test_state_machines.py`, `test_auth.py`, `test_projects_api.py`,
+  `test_research_api.py`, `test_migrations.py`, `test_bootstrap_cli.py`.
+- `docs/api/API_REFERENCE.md`.
+
+### Tests executed
+
+```bash
+cd ORION
+export UV_CACHE_DIR="$PWD/.uv-cache"
+uv sync --all-packages --group dev --group postgres --python "$HOME/.local/bin/python3.12"
+uv run --no-sync pytest -q
+uv run --no-sync pytest -q --cov=orion_core --cov-report=term-missing
+uv run --no-sync pytest -m postgres -q -rs
+uv run --no-sync ruff check .
+uv run --no-sync ruff format --check .
+uv run --no-sync mypy packages apps infrastructure
+uv run --no-sync pip-audit --skip-editable
+```
+
+Additional verification actually executed:
+
+- Alembic `upgrade head`, `check`, and `downgrade base` on SQLite and on an embedded
+  PostgreSQL 16 server (`pgserver`), including partial-index, check-constraint,
+  JSONB-type, and enum-constraint checks.
+- Manual Uvicorn + bootstrap smoke test against a freshly migrated SQLite database:
+  unauthenticated `/api/v1/projects` → 401; authenticated list → 200; create project →
+  201; token absent from stderr.
+
+### Test results
+
+- `pytest -q`: **96 passed**, 1 third-party deprecation warning.
+- PostgreSQL-marked suite: **1 passed** (migration upgrade/check/downgrade against
+  PostgreSQL; not skipped).
+- `orion_core` coverage: **94%** (545 statements, 24 missed); target ≥85%.
+- `alembic check`: **no new upgrade operations detected** on SQLite; the migration
+  test also runs `command.check` on PostgreSQL.
+- `ruff check .`: all checks passed; `ruff format --check .`: 84 files formatted.
+- `mypy packages apps infrastructure`: success, 50 source files.
+- `pip-audit --skip-editable`: no known vulnerabilities (editable workspace packages
+  skipped).
+- Smoke test: bootstrap issued a key, key did not appear in stderr; API returned
+  expected 401/200/201 statuses.
+
+### Known issues / limitations
+
+- Repository interfaces per entity were intentionally replaced by workspace-scoped
+  service queries over a SQLAlchemy unit of work; see ADR-0008. Protocols for external
+  boundaries (providers, artifact store, literature clients) will arrive with those
+  boundaries. This is a documented deviation from the Phase 2 task list.
+- Research workflow control routes (`start`, `pause`, `resume`, `cancel`), workflow
+  execution, evidence, experiments, evaluation, audit, and reporting are not yet
+  implemented as APIs.
+- Rate limiting, artifact storage, and dataset upload endpoints are not implemented
+  yet.
+- `orion-bootstrap` creates a new key on every successful invocation by design; there
+  is no key-revocation CLI or endpoint yet.
+- Docker/Compose remain unexecuted locally; CI has not run on GitHub.
+- The only PostgreSQL run used `pgserver` (PostgreSQL 16) locally; the CI PostgreSQL
+  service path has not executed in this environment.
+
+### Next phase
+
+**Phase 3 — Provider infrastructure.** Implement the provider-independent contract,
+DeepSeek adapter with timeouts/retries/usage, deterministic offline mock provider,
+provider configuration factory, invocation/agent-run recording primitives, and
+contract/unit tests without external API credits.

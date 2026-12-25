@@ -11,6 +11,7 @@ members = [
     "orion-api",
     "orion-core",
     "orion-infrastructure",
+    "orion-research",
     "orion-workspace",
 ]
 
@@ -1023,6 +1024,7 @@ dependencies = [
     { name = "fastapi" },
     { name = "orion-core" },
     { name = "orion-infrastructure" },
+    { name = "orion-research" },
     { name = "uvicorn", extra = ["standard"] },
 ]
 
@@ -1031,6 +1033,7 @@ requires-dist = [
     { name = "fastapi", specifier = ">=0.115,<1" },
     { name = "orion-core", editable = "packages/core" },
     { name = "orion-infrastructure", editable = "infrastructure" },
+    { name = "orion-research", editable = "packages/research" },
     { name = "uvicorn", extras = ["standard"], specifier = ">=0.32,<1" },
 ]
 
@@ -1069,6 +1072,23 @@ requires-dist = [
 ]
 
 [[package]]
+name = "orion-research"
+version = "0.1.0"
+source = { editable = "packages/research" }
+dependencies = [
+    { name = "orion-core" },
+    { name = "orion-infrastructure" },
+    { name = "pydantic" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "orion-core", editable = "packages/core" },
+    { name = "orion-infrastructure", editable = "infrastructure" },
+    { name = "pydantic", specifier = ">=2.10,<3" },
+]
+
+[[package]]
 name = "orion-workspace"
 version = "0.1.0"
 source = { virtual = "." }
@@ -1076,6 +1096,7 @@ dependencies = [
     { name = "orion-api" },
     { name = "orion-core" },
     { name = "orion-infrastructure" },
+    { name = "orion-research" },
 ]
 
 [package.dev-dependencies]
@@ -1098,6 +1119,7 @@ requires-dist = [
     { name = "orion-api", editable = "apps/api" },
     { name = "orion-core", editable = "packages/core" },
     { name = "orion-infrastructure", editable = "infrastructure" },
+    { name = "orion-research", editable = "packages/research" },
 ]
 
 [package.metadata.requires-dev]

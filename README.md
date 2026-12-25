@@ -31,45 +31,73 @@ process inspectable:
 - Audit findings separate deterministic checks from advisory model review.
 - Reports state what was and was not established.
 
-## Architecture
+## Architecture (target design)
 
 ORION is a modular monolith:
 
 - **Backend:** Python 3.12, FastAPI, Pydantic v2, SQLAlchemy 2, Alembic, PostgreSQL 16.
-- **Frontend:** React, TypeScript, Vite, Tailwind CSS, Recharts.
-- **AI:** provider-independent adapter; DeepSeek and an offline mock provider.
+- **Frontend:** React, TypeScript, Vite, Tailwind CSS, Recharts (planned; not built yet).
+- **AI:** provider-independent adapter; DeepSeek and an offline mock provider (planned).
 - **Research:** OpenAlex and Crossref metadata, evidence tracking, hypothesis
   lifecycle, registered experiments, evaluation, deterministic audit, NetworkX graph
-  projections, Markdown/HTML/JSON/PDF reports.
+  projections, Markdown/HTML/JSON/PDF reports (planned; see `STATUS.md`).
 - **Infrastructure:** Docker Compose, GitHub Actions, local content-addressed artifact
   storage, structured logging.
 
 See [`docs/architecture/SYSTEM_OVERVIEW.md`](docs/architecture/SYSTEM_OVERVIEW.md),
 [`MODULE_ARCHITECTURE.md`](docs/architecture/MODULE_ARCHITECTURE.md), and the
-[architecture decision records](docs/decisions/).
+[architecture decision records](docs/decisions/). The architecture documents describe
+the target system; only work recorded as complete in `STATUS.md` is implemented.
+
+## Current implementation
+
+As of Phase 2:
+
+- uv workspace with core, infrastructure, research, and API packages.
+- FastAPI application factory, structured logging, security headers, request IDs, safe
+  error envelope, health/readiness probes.
+- PostgreSQL/SQLAlchemy schema for 31 entities, Alembic initial migration verified on
+  SQLite and PostgreSQL 16, explicit state machines.
+- Workspace-scoped API-key authentication (hashed keys) and a bootstrap CLI.
+- Project CRUD and research creation/read/tasks/events endpoints.
+- 96 automated tests, including migration upgrade/downgrade and cross-workspace
+  isolation tests; 94% `orion_core` line coverage.
+
+Not yet implemented: workflow execution, literature connectors, hypotheses,
+experiments, evaluation, auditor, reports, knowledge graph, providers, settings API,
+rate limiting, and the web application.
 
 ## Development setup
 
 Prerequisites: Python 3.12+, [uv](https://docs.astral.sh/uv/), Node.js 22+, npm, Git.
 PostgreSQL 16 is required for the production configuration; SQLite is supported for
-local development and fast tests. Docker is optional.
+local development and fast tests. Docker is optional. On a machine where the user-level
+uv cache is not writable, set `UV_CACHE_DIR` to a local directory.
 
 ```bash
 cd ORION
-export UV_CACHE_DIR="$PWD/.uv-cache"
 uv sync --all-packages --group dev
+# Optional local embedded PostgreSQL for migration/integration tests:
+# uv sync --all-packages --group dev --group postgres
+
+export ORION_DATABASE_URL="sqlite:///./data/orion.db"
+uv run alembic upgrade head
+uv run orion-bootstrap            # prints the first API key once
+uv run uvicorn orion_api.main:app --reload --host 127.0.0.1 --port 8000
 uv run pytest
 ```
 
-More detailed setup, database, and frontend instructions will be completed as the
-corresponding phases land. At the time of writing, the backend foundation is being
-implemented; see `STATUS.md`.
+Swagger UI is at `http://127.0.0.1:8000/docs`. See the
+[API reference](docs/api/API_REFERENCE.md) for implemented endpoints.
 
 ## Documentation
 
 - [Repository inspection](docs/development/REPOSITORY_INSPECTION.md)
 - [Roadmap](docs/development/ROADMAP.md)
 - [Development status](docs/development/STATUS.md)
+- [Development guide](docs/development/DEVELOPMENT_GUIDE.md)
+- [Testing guide](docs/development/TESTING_GUIDE.md)
+- [API reference](docs/api/API_REFERENCE.md)
 - [System overview](docs/architecture/SYSTEM_OVERVIEW.md)
 - [Data architecture](docs/architecture/DATA_ARCHITECTURE.md)
 - [Agent architecture](docs/architecture/AGENT_ARCHITECTURE.md)

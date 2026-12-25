@@ -13,8 +13,12 @@ dependencies = [
     "fastapi>=0.115,<1",
     "orion-core",
     "orion-infrastructure",
+    "orion-research",
     "uvicorn[standard]>=0.32,<1",
 ]
+
+[project.scripts]
+orion-bootstrap = "orion_api.bootstrap:main"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/orion_api"]

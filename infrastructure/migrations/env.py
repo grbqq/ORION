@@ -12,11 +12,9 @@ from alembic import context
 from sqlalchemy import engine_from_config, pool
 
 from orion_core.config import get_settings
+from orion_infrastructure.database import models as _models  # noqa: F401
 from orion_infrastructure.database.base import Base
 
-# NOTE: ORM models are imported here for their side effects once the persistence
-# layer lands (Phase 2), so autogenerate sees every table. The initial migration is
-# curated and tested against a real PostgreSQL server.
 config = context.config
 
 if config.config_file_name is not None:

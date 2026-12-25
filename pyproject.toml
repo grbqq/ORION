@@ -10,6 +10,7 @@ dependencies = [
     "orion-api",
     "orion-core",
     "orion-infrastructure",
+    "orion-research",
 ]
 
 [tool.uv]
@@ -19,6 +20,7 @@ package = false
 members = [
     "apps/api",
     "packages/core",
+    "packages/research",
     "infrastructure",
 ]
 
@@ -26,6 +28,7 @@ members = [
 orion-api = { workspace = true }
 orion-core = { workspace = true }
 orion-infrastructure = { workspace = true }
+orion-research = { workspace = true }
 
 [dependency-groups]
 dev = [

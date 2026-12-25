@@ -38,10 +38,10 @@
 
 | Table | Key fields | Relationships / constraints |
 | --- | --- | --- |
-| `research_projects` | `id`, `workspace_id`, `title`, `description`, `status` (`DRAFT/ACTIVE/COMPLETED/ARCHIVED`), `created_by`, `created_at`, `updated_at` | workspace-scoped; hard delete only when it has no research |
-| `researches` | `id`, `workspace_id`, `project_id`, `title`, `status`, `stage`, `pause_requested`, `cancel_requested`, `analysis_summary`, `provider_configuration_id`, `created_by`, `created_at`, `updated_at`, `started_at`, `completed_at` | 1→1 primary question; 1→N tasks, events, agents, sources, claims, hypotheses, experiments, audits, reports |
-| `research_questions` | `id`, `research_id`, `question`, `objectives` (JSON list), `is_primary`, `created_at` | primary question unique per research (partial index) |
-| `research_tasks` | `id`, `workspace_id`, `research_id`, `stage`, `title`, `description`, `order_index`, `status`, `agent_run_id`, `result` (JSON), `started_at`, `completed_at`, `created_at` | one row per planned task/stage attempt |
+| `research_projects` | `id`, `workspace_id`, `title`, `description`, `status` (`DRAFT/ACTIVE/COMPLETED/ARCHIVED`), `created_by_id`, `created_at`, `updated_at` | workspace-scoped; hard delete only when it has no research |
+| `researches` | `id`, `workspace_id`, `project_id`, `title`, `status`, `stage`, `pause_requested`, `cancel_requested`, `analysis_summary`, `error_message`, `provider_configuration_id`, `created_by_id`, `created_at`, `updated_at`, `started_at`, `completed_at` | 1→1 primary question; 1→N tasks, events, agents, sources, claims, hypotheses, experiments, audits, reports |
+| `research_questions` | `id`, `workspace_id`, `research_id`, `question`, `objectives` (JSON list), `is_primary`, `created_at` | primary question unique per research (partial index); non-blank check |
+| `research_tasks` | `id`, `workspace_id`, `research_id`, `task_key`, `stage`, `title`, `description`, `order_index`, `status`, `result` (JSON), `started_at`, `completed_at`, `created_at` | unique `(research_id, task_key)` for idempotent stages; agent runs reference tasks from `agent_runs.task_id` |
 | `research_events` | `id`, `workspace_id`, `research_id`, `event_type`, `stage`, `payload` (JSON), `actor`, `created_at` | append-only audit trail of workflow activity |
 
 ### AI execution
@@ -50,14 +50,14 @@
 | --- | --- | --- |
 | `prompt_templates` | `id`, `workspace_id` (nullable for built-ins), `name`, `version`, `role`, `content`, `content_hash`, `created_at` | unique `(name, version)`; versioned prompt provenance |
 | `provider_configurations` | `id`, `workspace_id`, `name`, `provider`, `model`, `base_url` (nullable), `parameters` (JSON), `is_default`, `created_at`, `updated_at` | unique `(workspace_id, name)`; one default per workspace; no secrets |
-| `agent_runs` | `id`, `workspace_id`, `research_id`, `task_id` (nullable), `agent_role`, `status`, `provider`, `model_id`, `prompt_template_id`, `started_at`, `completed_at`, `latency_ms`, `input_tokens`, `output_tokens`, `local_tokens?`, `total_tokens`, `retry_count`, `model_call_count`, `step_count`, `input_refs` (JSON), `output` (JSON), `error` | execution provenance; bounded by per-run limits |
+| `agent_runs` | `id`, `workspace_id`, `research_id`, `task_id` (nullable), `role`, `status`, `provider`, `model_id`, `prompt_template_id`, `started_at`, `completed_at`, `latency_ms`, `input_tokens`, `output_tokens`, `total_tokens`, `retry_count`, `model_call_count`, `step_count`, `max_steps`, `max_model_calls`, `input_refs` (JSON), `output` (JSON), `error` | execution provenance; bounded by per-run limits |
 | `model_invocations` | `id`, `workspace_id`, `agent_run_id`, `provider`, `model_id`, `prompt_template_id`, `status`, `temperature`, `max_tokens`, `seed`, `prompt_tokens`, `completion_tokens`, `total_tokens`, `latency_ms`, `retry_attempt`, `error`, `created_at` | one row per attempted provider call (no prompt content / no credentials) |
 
 ### Literature and evidence
 
 | Table | Key fields | Relationships / constraints |
 | --- | --- | --- |
-| `sources` | `id`, `workspace_id`, `research_id`, `title`, `authors` (JSON), `publication_year`, `venue`, `abstract`, `doi`, `openalex_id`, `crossref_id`, `url`, `pdf_url`, `license`, `source_provider`, `verification_status`, `verified_at`, `retrieved_at`, `metadata` (JSON), `created_at` | deduplication constraints per research on DOI/OpenAlex/Crossref IDs |
+| `sources` | `id`, `workspace_id`, `research_id`, `title`, `authors` (JSON), `publication_year`, `venue`, `abstract`, `doi`, `openalex_id`, `crossref_id`, `semantic_scholar_id`, `url`, `pdf_url`, `license`, `source_provider`, `verification_status`, `verified_at`, `retrieved_at`, `source_metadata` (JSON), `created_at` | deduplication constraints per research on DOI/OpenAlex/Crossref IDs; non-blank title check |
 | `claims` | `id`, `workspace_id`, `research_id`, `hypothesis_id` (nullable), `statement`, `claim_type`, `origin`, `evidence_required`, `support_status`, `created_at`, `updated_at` | origin distinguishes model summary, external source, and experiment observation |
 | `citations` | `id`, `workspace_id`, `claim_id`, `source_id`, `locator`, `quoted_text`, `verification_status`, `verification_method`, `verified_at`, `created_at` | unique `(claim_id, source_id)`; source must be in the same research |
 | `evidence_records` | `id`, `workspace_id`, `claim_id`, `source_id` (nullable), `citation_id` (nullable), `experiment_run_id` (nullable), `evidence_type`, `excerpt`, `direction`, `verification_method`, `created_at` | each evidence row is attached to a claim and points to its basis |
@@ -72,7 +72,7 @@ must leave the claim `UNVERIFIED`/`INCONCLUSIVE` for human review.
 
 | Table | Key fields | Relationships / constraints |
 | --- | --- | --- |
-| `hypotheses` | `id`, `workspace_id`, `research_id`, `statement`, `assumptions` (JSON list), `expected_observations` (JSON list), `falsification_criteria` (JSON list), `proposed_experiment`, `status`, `created_at`, `updated_at` | status only moves through the hypothesis state machine |
+| `hypotheses` | `id`, `workspace_id`, `research_id`, `statement`, `assumptions` (JSON list), `expected_observations` (JSON list), `falsification_criteria` (JSON list), `proposed_experiment`, `status`, `origin` (`agent`/`user`), `created_by_id`, `created_at`, `updated_at`, `reviewed_at` | status only moves through the hypothesis state machine; non-blank statement check |
 | `hypothesis_variables` | `id`, `workspace_id`, `hypothesis_id`, `name`, `role`, `data_type`, `description`, `operationalization`, `created_at` | independent/dependent/control/confounder |
 | `hypothesis_sources` | `hypothesis_id`, `source_id`, `note`, `workspace_id`, `created_at` | composite PK; supports provenance links |
 

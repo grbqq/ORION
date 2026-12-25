@@ -3,8 +3,9 @@
 from __future__ import annotations
 
 from collections.abc import Iterator
+from typing import Annotated
 
-from fastapi import Request
+from fastapi import Depends, Request
 from sqlalchemy.orm import Session
 
 from orion_core.config import Settings
@@ -24,9 +25,8 @@ def get_database(request: Request) -> Database:
 def get_session(request: Request) -> Iterator[Session]:
     """Yield a request-scoped session.
 
-    Routes that write must commit explicitly through their service. The dependency
-    closes the session; it does not commit implicitly, which keeps transaction
-    boundaries visible.
+    Services own commit/rollback boundaries. This dependency only closes the session
+    so that read-only requests and failed operations do not commit implicitly.
     """
 
     database = get_database(request)
@@ -35,3 +35,8 @@ def get_session(request: Request) -> Iterator[Session]:
         yield session
     finally:
         session.close()
+
+
+SettingsDep = Annotated[Settings, Depends(get_app_settings)]
+DatabaseDep = Annotated[Database, Depends(get_database)]
+SessionDep = Annotated[Session, Depends(get_session)]

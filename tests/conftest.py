@@ -6,8 +6,9 @@ setting ORION_TEST_DATABASE_URL (see tests/integration) and are run that way in 
 
 from __future__ import annotations
 
+import itertools
 import logging
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from pathlib import Path
 
 import pytest
@@ -16,6 +17,10 @@ from fastapi.testclient import TestClient
 
 from orion_api.main import create_app
 from orion_core.config import Settings
+from orion_infrastructure.database import models as _models  # noqa: F401 - register tables
+from orion_infrastructure.database.base import Base
+from orion_infrastructure.database.session import Database
+from orion_research.auth import BootstrapResult, bootstrap_workspace
 
 
 def _remove_orion_handlers() -> None:
@@ -43,6 +48,13 @@ def test_settings(tmp_path: Path) -> Settings:
 
 @pytest.fixture
 def app(test_settings: Settings) -> FastAPI:
+    # Fast test schema creation from ORM metadata. Alembic migrations are exercised
+    # separately in tests/integration/test_migrations.py.
+    setup = Database(test_settings.database_url)
+    try:
+        Base.metadata.create_all(setup.engine)
+    finally:
+        setup.dispose()
     return create_app(test_settings)
 
 
@@ -56,3 +68,44 @@ def client(app: FastAPI) -> Iterator[TestClient]:
     finally:
         _remove_orion_handlers()
         root.setLevel(previous_level)
+
+
+@pytest.fixture
+def workspace_factory(
+    client: TestClient, test_settings: Settings
+) -> Callable[..., BootstrapResult]:
+    counter = itertools.count(1)
+
+    def _make_workspace(
+        *,
+        workspace_name: str | None = None,
+        email: str | None = None,
+        display_name: str = "Test Researcher",
+        provider: str | None = None,
+    ) -> BootstrapResult:
+        number = next(counter)
+        session = client.app.state.database.session()
+        try:
+            return bootstrap_workspace(
+                session,
+                test_settings,
+                workspace_name=workspace_name or f"Test Workspace {number}",
+                email=email or f"researcher{number}@example.test",
+                display_name=display_name,
+                api_key_name=f"pytest-{number}",
+                provider=provider,
+            )
+        finally:
+            session.close()
+
+    return _make_workspace
+
+
+@pytest.fixture
+def bootstrap(workspace_factory: Callable[..., BootstrapResult]) -> BootstrapResult:
+    return workspace_factory(workspace_name="Test Workspace", email="researcher@example.test")
+
+
+@pytest.fixture
+def auth_headers(bootstrap: BootstrapResult) -> dict[str, str]:
+    return {"Authorization": f"Bearer {bootstrap.api_key}"}

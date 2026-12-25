@@ -70,16 +70,27 @@ fallback.
 
 ## 5. Running the API
 
+Prepare the schema and issue the first API key:
+
 ```bash
+uv run alembic upgrade head
+uv run orion-bootstrap --workspace-name "My Workspace" --email "me@example.test"
+# The command prints an orion_... API key exactly once.
 uv run uvicorn orion_api.main:app --reload --host 127.0.0.1 --port 8000
 ```
 
 - Swagger UI: `http://127.0.0.1:8000/docs`
 - Liveness: `GET /api/v1/health` (also `/health`)
 - Readiness (checks the database): `GET /api/v1/ready` (also `/ready`)
+- Business routes require `Authorization: Bearer orion_...`.
+- Currently implemented business routes: project CRUD and research
+  creation/read/tasks/events. See [`docs/api/API_REFERENCE.md`](../api/API_REFERENCE.md).
+  Workflow, literature, hypotheses, experiments, audit, and reports are not available
+  yet.
 
-At the current phase only health/readiness routes exist; authenticated business routes
-are added in later phases. Do not expose the development server to untrusted networks.
+Do not expose the development server to untrusted networks. The bootstrap command is a
+local administration operation; it is not an HTTP endpoint. Do not paste the printed
+token into logs, issues, or commits.
 
 ## 6. Database and migrations
 
@@ -87,9 +98,23 @@ Production uses PostgreSQL 16. Alembic configuration lives in `alembic.ini` and
 `infrastructure/migrations/`. The URL is resolved from `-x db_url=...`, an explicit
 `sqlalchemy.url`, or `ORION_DATABASE_URL` (in that order).
 
-The schema migration is added in the persistence phase. Until then, SQLite development
-tables are created only as tests require; there is no production schema to apply yet.
-This section is updated with exact commands once migrations exist.
+```bash
+# SQLite or PostgreSQL, depending on ORION_DATABASE_URL
+uv run alembic upgrade head
+uv run alembic current
+uv run alembic downgrade base   # destructive: deletes all ORION tables
+uv run alembic check            # detects model/migration drift
+```
+
+The initial migration creates 31 tables with foreign keys, enum check constraints,
+unique constraints, and partial-unique indexes. It has been applied and downgraded on
+SQLite and PostgreSQL 16. Tests create API-test schemas from ORM metadata for speed;
+migration tests separately run the real Alembic path on both engines. Application
+startup never calls `create_all`; production schema creation is exclusively Alembic.
+
+To issue another key for the local workspace, run `uv run orion-bootstrap` again with
+the same email and workspace name. It reuses the user/workspace and creates a new
+hashed key. The previous keys remain valid until their `revoked_at` is set.
 
 ## 7. Tests and quality checks
 
