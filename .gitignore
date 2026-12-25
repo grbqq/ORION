@@ -1,0 +1,46 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+.coverage.*
+htmlcov/
+dist/
+build/
+
+# Tooling caches (local only)
+.uv-cache/
+.npm-cache/
+node_modules/
+apps/web/node_modules/
+apps/web/dist/
+playwright-report/
+test-results/
+
+# Environment and secret material
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Runtime data
+data/
+artifacts/
+storage/
+*.sqlite3
+*.db
+
+# OS / editor
+.DS_Store
+.idea/
+.vscode/
+*.swp
+
+# Local scratch
+tmp/
+.qa/
