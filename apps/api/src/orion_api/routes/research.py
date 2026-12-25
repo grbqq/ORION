@@ -5,9 +5,10 @@ from __future__ import annotations
 import uuid
 from typing import Annotated
 
-from fastapi import APIRouter, Query, status
+from fastapi import APIRouter, Query, Request, status
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
+from starlette.responses import StreamingResponse
 
 from orion_api.auth import CurrentPrincipal
 from orion_api.dependencies import SessionDep, SettingsDep
@@ -31,6 +32,7 @@ from orion_research.schemas import (
     ResearchTaskRead,
     WorkflowJobRead,
 )
+from orion_research.streaming import research_event_stream
 from orion_research.workflow import phase_for_stage
 
 router = APIRouter(tags=["research"])
@@ -145,6 +147,46 @@ def _pending_experiment_count(
             )
         )
         or 0
+    )
+
+
+@router.get(
+    "/research/{research_id}/events/stream",
+    summary="Stream new research events over Server-Sent Events",
+    description=(
+        "Authenticated SSE stream of append-only research events. Use `after=<event_id>` "
+        "with the newest event from the REST timeline to receive only newer events. The "
+        "stream ends when the research reaches COMPLETED, FAILED, or CANCELLED. Browser "
+        "clients must use fetch/streaming with an Authorization header (EventSource cannot "
+        "set that header)."
+    ),
+    responses={
+        200: {"content": {"text/event-stream": {}}},
+    },
+)
+def stream_research_events(
+    research_id: uuid.UUID,
+    principal: CurrentPrincipal,
+    request: Request,
+    session: SessionDep,
+    after: Annotated[uuid.UUID | None, Query(description="Last received event id")] = None,
+) -> StreamingResponse:
+    # Validate scope and cursor before opening the streaming response.
+    research_service.get_research(session, principal.workspace_id, research_id)
+    database = request.app.state.database
+    stream = research_event_stream(
+        database.session,
+        workspace_id=principal.workspace_id,
+        research_id=research_id,
+        after_event_id=after,
+    )
+    return StreamingResponse(
+        stream,
+        media_type="text/event-stream; charset=utf-8",
+        headers={
+            "Cache-Control": "no-cache, no-transform",
+            "X-Accel-Buffering": "no",
+        },
     )
 
 
