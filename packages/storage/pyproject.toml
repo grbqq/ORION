@@ -1,0 +1,15 @@
+[build-system]
+requires = ["hatchling>=1.27,<2"]
+build-backend = "hatchling.build"
+
+[project]
+name = "orion-storage"
+version = "0.1.0"
+description = "ORION content-addressed local artifact storage"
+requires-python = ">=3.12"
+license = "Apache-2.0"
+authors = [{ name = "ORION Maintainers" }]
+dependencies = ["orion-core"]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/orion_storage"]

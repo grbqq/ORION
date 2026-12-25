@@ -28,10 +28,11 @@ test-results/
 *.pem
 *.key
 
-# Runtime data
-data/
-artifacts/
-storage/
+# Runtime data (repository-root paths; do not hide package source dirs)
+/data/
+/artifacts/
+/storage/
+/tmp/
 *.sqlite3
 *.db
 
