@@ -1,0 +1,61 @@
+name: orion
+
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: orion
+      POSTGRES_PASSWORD: orion-local-dev
+      POSTGRES_DB: orion
+    ports:
+      - "5432:5432"
+    volumes:
+      - orion_postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U orion -d orion"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 5s
+    restart: unless-stopped
+
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    environment:
+      ORION_ENVIRONMENT: development
+      ORION_DATABASE_URL: postgresql+psycopg://orion:orion-local-dev@db:5432/orion
+      ORION_STORAGE_ROOT: /app/data
+      ORION_DEFAULT_PROVIDER: ${ORION_DEFAULT_PROVIDER:-mock}
+      DEEPSEEK_API_KEY: ${DEEPSEEK_API_KEY:-}
+      ORION_ALLOWED_ORIGINS: '["http://localhost:5173","http://127.0.0.1:5173"]'
+      ORION_ALLOWED_HOSTS: '["localhost","127.0.0.1","api"]'
+      ORION_LOG_LEVEL: ${ORION_LOG_LEVEL:-INFO}
+      ORION_LOG_JSON: "true"
+    command:
+      - sh
+      - -c
+      - alembic upgrade head && exec uvicorn orion_api.main:app --host 0.0.0.0 --port 8000
+    ports:
+      - "8000:8000"
+    volumes:
+      - orion_data:/app/data
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/v1/health', timeout=3)"
+      interval: 30s
+      timeout: 5s
+      start_period: 20s
+      retries: 3
+    restart: unless-stopped
+
+volumes:
+  orion_postgres:
+  orion_data:

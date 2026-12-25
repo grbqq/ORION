@@ -1,0 +1,20 @@
+[build-system]
+requires = ["hatchling>=1.27,<2"]
+build-backend = "hatchling.build"
+
+[project]
+name = "orion-infrastructure"
+version = "0.1.0"
+description = "ORION persistence, migrations, execution metadata, and observability infrastructure"
+requires-python = ">=3.12"
+license = "Apache-2.0"
+authors = [{ name = "ORION Maintainers" }]
+dependencies = [
+    "alembic>=1.14,<2",
+    "orion-core",
+    "psycopg[binary]>=3.2,<4",
+    "sqlalchemy>=2.0.36,<2.1",
+]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/orion_infrastructure"]

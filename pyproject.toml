@@ -1,0 +1,120 @@
+[project]
+name = "orion-workspace"
+version = "0.1.0"
+description = "ORION - Autonomous Research & Discovery Engine (workspace root)"
+readme = "README.md"
+requires-python = ">=3.12"
+license = "Apache-2.0"
+authors = [{ name = "ORION Maintainers" }]
+dependencies = [
+    "orion-api",
+    "orion-core",
+    "orion-infrastructure",
+]
+
+[tool.uv]
+package = false
+
+[tool.uv.workspace]
+members = [
+    "apps/api",
+    "packages/core",
+    "infrastructure",
+]
+
+[tool.uv.sources]
+orion-api = { workspace = true }
+orion-core = { workspace = true }
+orion-infrastructure = { workspace = true }
+
+[dependency-groups]
+dev = [
+    "httpx>=0.28,<0.29",
+    "mypy>=1.14,<2",
+    "pip-audit>=2.8,<3",
+    "pytest>=8.4,<10",
+    "pytest-asyncio>=0.25,<2",
+    "pytest-cov>=6.0,<8",
+    "pyyaml>=6.0,<7",
+    "ruff>=0.9,<1",
+]
+# Optional local PostgreSQL for migration/integration tests without Docker or a
+# system PostgreSQL install. CI uses a PostgreSQL service instead.
+postgres = [
+    "pgserver>=0.1.4,<0.2",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+addopts = "-ra --strict-markers --strict-config"
+markers = [
+    "integration: requires a database engine",
+    "postgres: requires a real PostgreSQL server",
+    "security: security regression test",
+    "e2e: end-to-end workflow test",
+    "benchmark: metric/benchmark reference test",
+    "live: contacts external services; skipped by default",
+]
+
+[tool.coverage.run]
+branch = true
+source = ["orion_core"]
+omit = [
+    "*/tests/*",
+    "*/migrations/*",
+]
+
+[tool.coverage.report]
+show_missing = true
+skip_covered = true
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+extend-exclude = [
+    "apps/web",
+    ".venv",
+    ".uv-cache",
+    "infrastructure/migrations/versions",
+]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM", "RUF"]
+ignore = ["E501"]
+
+[tool.ruff.lint.isort]
+known-first-party = [
+    "orion_core",
+    "orion_infrastructure",
+    "orion_providers",
+    "orion_storage",
+    "orion_literature",
+    "orion_agents",
+    "orion_hypotheses",
+    "orion_evaluation",
+    "orion_experiments",
+    "orion_auditor",
+    "orion_knowledge",
+    "orion_reporting",
+    "orion_research",
+    "orion_api",
+    "orion_worker",
+]
+
+[tool.mypy]
+python_version = "3.12"
+plugins = ["pydantic.mypy"]
+disallow_untyped_defs = true
+check_untyped_defs = true
+warn_unused_ignores = true
+warn_redundant_casts = true
+no_implicit_optional = true
+strict_equality = true
+exclude = ["^apps/web/"]
+
+[[tool.mypy.overrides]]
+module = ["tests.*", "scripts.*"]
+disallow_untyped_defs = false
+check_untyped_defs = false

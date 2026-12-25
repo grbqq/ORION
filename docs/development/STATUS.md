@@ -5,8 +5,8 @@
 
 ## Current state
 
-- **Last completed phase:** Phase 0 — Repository inspection and architectural baseline
-- **Next phase:** Phase 1 — Project foundation
+- **Last completed phase:** Phase 1 — Project foundation
+- **Next phase:** Phase 2 — Domain core and database
 - **Date (UTC):** 2026-12-25
 - **Branch:** `main`
 - **Remote:** none configured; nothing has been pushed.
@@ -88,3 +88,98 @@ configuration/logging, FastAPI application factory, health/readiness endpoints,
 SQLAlchemy engine/session foundation, initial Alembic environment, test infrastructure,
 environment template, and development Docker/Compose/CI foundations. Run tests and
 static checks, then record actual results here.
+
+## Phase 1 — Project foundation
+
+**Status:** COMPLETED
+
+### Completed
+
+- Created a uv workspace with `orion-core`, `orion-infrastructure`, and `orion-api`
+  distributions, a root lockfile, and a Python 3.12 pin.
+- Implemented environment-driven settings with production validation and safe summaries.
+- Implemented structured JSON/text logging with request/research context, secret
+  redaction, and Uvicorn server-log forwarding.
+- Implemented typed ORION errors, API key generation/hashing, and secret redaction.
+- Implemented SQLAlchemy engine/session management for PostgreSQL and SQLite, with
+  SQLite foreign-key enforcement and transactional `session_scope`.
+- Implemented baseline FastAPI application factory, CORS, trusted hosts, request IDs,
+  security headers, safe error envelope, request duration logging, in-process metrics,
+  `/api/v1/health`, `/api/v1/ready`, and `/health`/`/ready` aliases.
+- Implemented Alembic environment and `alembic.ini`; no schema migration exists yet
+  (Phase 2).
+- Added tests for config, security, logging, time, metrics, database basics, core
+  import boundaries, and API behaviour.
+- Added `.env.example`, Apache-2.0 `LICENSE`, `Dockerfile`, `.dockerignore`,
+  `docker-compose.yml`, and a CI workflow.
+- Added initial `README.md`, `DEVELOPMENT_GUIDE.md`, and `TESTING_GUIDE.md`.
+- Verified an embedded PostgreSQL 16 server can start via the optional `pgserver` dev
+  dependency (availability test only; no ORION schema yet).
+
+### Files created
+
+- Root: `pyproject.toml`, `uv.lock`, `.python-version`, `.env.example`, `LICENSE`,
+  `README.md`, `alembic.ini`, `Dockerfile`, `.dockerignore`, `docker-compose.yml`,
+  `.github/workflows/ci.yml`.
+- `packages/core/src/orion_core/`: `__init__.py`, `config.py`, `errors.py`,
+  `logging.py`, `security.py`, `time.py`.
+- `infrastructure/src/orion_infrastructure/`: `database/base.py`,
+  `database/session.py`, `execution/environment.py`, `observability/metrics.py`.
+- `infrastructure/migrations/`: `env.py`, `script.py.mako`.
+- `apps/api/src/orion_api/`: `__init__.py`, `main.py`, `dependencies.py`, `errors.py`,
+  `middleware.py`, `routes/health.py`.
+- `tests/`: `conftest.py`, `unit/test_*.py`, `integration/test_health.py`,
+  `integration/test_database_foundation.py`, `contract/test_core_boundaries.py`.
+- `docs/development/`: `DEVELOPMENT_GUIDE.md`, `TESTING_GUIDE.md`.
+
+### Tests executed
+
+```bash
+cd ORION
+export UV_CACHE_DIR="$PWD/.uv-cache"
+uv sync --all-packages --group dev --group postgres --python "$HOME/.local/bin/python3.12"
+uv run --no-sync pytest -q
+uv run --no-sync pytest -q --cov=orion_core --cov-report=term-missing
+uv run --no-sync ruff check .
+uv run --no-sync ruff format --check .
+uv run --no-sync mypy packages apps infrastructure
+uv run --no-sync pip-audit --skip-editable
+```
+
+### Test results
+
+- `pytest -q`: **55 passed**, 1 warning (Starlette/FastAPI `TestClient` deprecation
+  warning from the installed library versions).
+- Core line coverage: **91%** overall (config 88%, errors 92%, logging 90%, security
+  96%); 320 statements, 21 missed.
+- `ruff check .`: all checks passed.
+- `ruff format --check .`: 49 files already formatted.
+- `mypy packages apps infrastructure`: success, no issues in 22 source files.
+- `pip-audit --skip-editable`: no known vulnerabilities; the three editable ORION
+  packages were skipped by the tool.
+- YAML files `docker-compose.yml` and `.github/workflows/ci.yml` parse successfully.
+- Live API smoke test with Uvicorn on `127.0.0.1`: `/api/v1/health` 200,
+  `/api/v1/ready` 200, `/health` 200, `/openapi.json` lists `/api/v1/health` and
+  `/api/v1/ready`. Structured JSON request logs (request ID, method, route, status,
+  duration) were observed.
+
+### Known issues / limitations
+
+- **Docker was not executed.** `Dockerfile` and `docker-compose.yml` are unverified in
+  this environment; CI includes an image-build job that has not run here.
+- **No ORION schema or migration yet.** PostgreSQL is available only through the
+  optional `pgserver` development dependency; no ORION migration has been applied.
+- No business routes, authentication middleware, datasets, providers, or frontend exist
+  yet.
+- Uvicorn's first startup lines (before application lifespan) are plain text; logs after
+  lifespan configuration are JSON.
+- Third-party `TestClient` deprecation warning remains.
+- CI workflow has not been executed on GitHub (no remote configured).
+- README is an initial version and will be expanded as features land.
+
+### Next phase
+
+**Phase 2 — Domain core and database.** Implement enums and state machines, the full
+ORM schema, Alembic initial migration, bootstrap/auth with workspace-scoped API keys,
+project/research services and routes, workspace isolation, and migration tests
+(including PostgreSQL via `pgserver`/CI).

@@ -1,0 +1,20 @@
+[build-system]
+requires = ["hatchling>=1.27,<2"]
+build-backend = "hatchling.build"
+
+[project]
+name = "orion-api"
+version = "0.1.0"
+description = "ORION FastAPI application"
+requires-python = ">=3.12"
+license = "Apache-2.0"
+authors = [{ name = "ORION Maintainers" }]
+dependencies = [
+    "fastapi>=0.115,<1",
+    "orion-core",
+    "orion-infrastructure",
+    "uvicorn[standard]>=0.32,<1",
+]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/orion_api"]
