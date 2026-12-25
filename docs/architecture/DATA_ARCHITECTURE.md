@@ -68,6 +68,16 @@ metadata agrees with the stored record. Semantic support requires an evidence re
 with a non-`unassessed` direction, and automated checks that cannot establish that
 must leave the claim `UNVERIFIED`/`INCONCLUSIVE` for human review.
 
+`source_metadata` stores a bounded provenance envelope
+(`{"providers": [...], "provider_records": {...}}`) and all providers that contributed
+to a deduplicated record. Newly retrieved sources and citations start `UNVERIFIED`;
+adding a citation sets the claim to `EVIDENCE_LINKED`, never to "supported". Crossref
+currently uses its DOI as the work identifier in `doi`; `crossref_id` is reserved for a
+future non-DOI Crossref identifier and stays `NULL`. The literature layer deduplicates
+by DOI, OpenAlex ID, Crossref ID, then normalised title/year; the full policy and its
+limits are in
+[`LITERATURE_ARCHITECTURE.md`](LITERATURE_ARCHITECTURE.md).
+
 ### Hypotheses
 
 | Table | Key fields | Relationships / constraints |

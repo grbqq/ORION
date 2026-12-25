@@ -37,10 +37,11 @@ ORION is a modular monolith:
 
 - **Backend:** Python 3.12, FastAPI, Pydantic v2, SQLAlchemy 2, Alembic, PostgreSQL 16.
 - **Frontend:** React, TypeScript, Vite, Tailwind CSS, Recharts (planned; not built yet).
-- **AI:** provider-independent adapter; DeepSeek and an offline mock provider (planned).
-- **Research:** OpenAlex and Crossref metadata, evidence tracking, hypothesis
-  lifecycle, registered experiments, evaluation, deterministic audit, NetworkX graph
-  projections, Markdown/HTML/JSON/PDF reports (planned; see `STATUS.md`).
+- **AI:** provider-independent adapter; DeepSeek and an offline mock provider (implemented).
+- **Research:** OpenAlex and Crossref metadata, claims, citations, and evidence
+  records are implemented. Hypothesis lifecycle, registered experiments, evaluation,
+  deterministic audit, NetworkX graph projections, and reports are planned; see
+  `STATUS.md`.
 - **Infrastructure:** Docker Compose, GitHub Actions, local content-addressed artifact
   storage, structured logging.
 
@@ -51,7 +52,7 @@ the target system; only work recorded as complete in `STATUS.md` is implemented.
 
 ## Current implementation
 
-As of Phase 3:
+As of Phase 4:
 
 - uv workspace with core, infrastructure, providers, research, and API packages.
 - FastAPI application factory, structured logging, security headers, request IDs, safe
@@ -63,13 +64,19 @@ As of Phase 3:
 - Provider-independent model contract with a DeepSeek HTTPX adapter (bounded retries,
   timeouts, Retry-After, JSON mode, usage/error normalization) and an offline scripted
   mock provider. Provider credentials are environment-only.
-- 142 automated tests, including provider wire-contract tests with `httpx.MockTransport`,
-  migration upgrade/downgrade, PostgreSQL, and cross-workspace isolation tests.
-  Measured coverage: `orion_core` 94%, `orion_core` + providers combined 93%.
+- Literature discovery via OpenAlex and Crossref: metadata normalisation, cross-provider
+  and persisted-source deduplication, polite rate limiting, bounded retries, an
+  in-process TTL cache, source storage, and explicit partial/all-provider failure
+  handling.
+- Claims, citations, and evidence records with distinct verification/support semantics
+  (metadata existence is not claim support); read APIs for sources, claims, and evidence.
+- 201 automated tests, including provider and literature wire-contract tests with
+  `httpx.MockTransport`, migration upgrade/downgrade, PostgreSQL, and cross-workspace
+  isolation tests. Measured coverage for core + providers + literature: 90%.
+- Live metadata smoke checks against OpenAlex and Crossref (no full-text retrieval).
 
-Not yet implemented: workflow execution, literature connectors, hypotheses,
-experiments, evaluation, auditor, reports, knowledge graph, provider settings API,
-rate limiting, and the web application.
+Not yet implemented: workflow execution, hypotheses, experiments, evaluation, auditor,
+reports, knowledge graph, provider settings API, rate limiting, and the web application.
 
 DeepSeek defaults to the current `deepseek-flash` model; set `DEEPSEEK_API_KEY` in the
 environment and `ORION_DEFAULT_PROVIDER=deepseek` to use it. No live DeepSeek call has
@@ -110,6 +117,7 @@ Swagger UI is at `http://127.0.0.1:8000/docs`. See the
 - [System overview](docs/architecture/SYSTEM_OVERVIEW.md)
 - [Data architecture](docs/architecture/DATA_ARCHITECTURE.md)
 - [Provider architecture](docs/architecture/PROVIDER_ARCHITECTURE.md)
+- [Literature architecture](docs/architecture/LITERATURE_ARCHITECTURE.md)
 - [Agent architecture](docs/architecture/AGENT_ARCHITECTURE.md)
 - [Experiment architecture](docs/architecture/EXPERIMENT_ARCHITECTURE.md)
 - [ADRs](docs/decisions/)

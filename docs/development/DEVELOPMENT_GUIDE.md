@@ -62,6 +62,11 @@ Important settings:
 - `DEEPSEEK_API_KEY`: read only from the environment; never put a real value in a
   tracked file.
 - `ORION_ALLOWED_ORIGINS` / `ORION_ALLOWED_HOSTS`: JSON arrays or comma-separated lists.
+- `ORION_LITERATURE_CONTACT_EMAIL` (optional): sent as `mailto`/User-Agent to OpenAlex
+  and Crossref for polite-pool identification. Do not set it unless you are comfortable
+  sending that address to those providers.
+- `ORION_LITERATURE_TIMEOUT_SECONDS` (default 20) and
+  `ORION_LITERATURE_MAX_RETRIES` (default 2): metadata client bounds.
 
 Production validation rejects SQLite, wildcard CORS origins, wildcard hosts, missing
 `DEEPSEEK_API_KEY` when DeepSeek is the default provider, and non-JSON logging. Missing
@@ -83,10 +88,14 @@ uv run uvicorn orion_api.main:app --reload --host 127.0.0.1 --port 8000
 - Liveness: `GET /api/v1/health` (also `/health`)
 - Readiness (checks the database): `GET /api/v1/ready` (also `/ready`)
 - Business routes require `Authorization: Bearer orion_...`.
-- Currently implemented business routes: project CRUD and research
-  creation/read/tasks/events. See [`docs/api/API_REFERENCE.md`](../api/API_REFERENCE.md).
-  Workflow, literature, hypotheses, experiments, audit, and reports are not available
-  yet.
+- Currently implemented business routes: project CRUD, research
+  creation/read/tasks/events, literature search/source listing/source detail, and
+  claim/evidence read routes. See [`docs/api/API_REFERENCE.md`](../api/API_REFERENCE.md).
+  Workflow, hypothesis writes, experiments, audit, and reports are not available yet.
+- Literature search retrieves metadata from OpenAlex and Crossref. It does not download
+  full texts and requires no API key. A contact email is optional (see above). Search
+  responses run through an in-process 15-minute cache; failed providers are reported
+  explicitly and all-provider failure returns `502 literature_search_failed`.
 
 Do not expose the development server to untrusted networks. The bootstrap command is a
 local administration operation; it is not an HTTP endpoint. Do not paste the printed

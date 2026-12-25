@@ -89,7 +89,8 @@ All errors use the same structure:
 Common error codes: `authentication_required` (401), `not_found` (404),
 `validation_error` (422), `invalid_state_transition` (409), `project_has_research`
 (409), `project_has_active_research` (409), `project_archived` (409),
-`project_not_editable` (409), `service_unavailable` (503), `internal_error` (500).
+`project_not_editable` (409), `literature_search_failed` (502),
+`service_unavailable` (503), `internal_error` (500).
 
 ## Implemented endpoints
 
@@ -237,13 +238,172 @@ Event item fields: `id`, `event_type`, `stage`, `actor`, `payload`, `created_at`
 
 Cross-workspace requests for a project/research return `404 not_found`.
 
+### Literature, claims, and evidence
+
+| Method | Path | Auth | Description |
+| --- | --- | --- | --- |
+| POST | `/api/v1/research/{research_id}/sources/search` | Yes | Search OpenAlex/Crossref, normalise, deduplicate, store new sources, record an event |
+| GET | `/api/v1/research/{research_id}/sources` | Yes | Paginated stored sources; optional `q` filter over title/abstract/venue |
+| GET | `/api/v1/sources/{source_id}` | Yes | Source metadata plus claiming citations |
+| GET | `/api/v1/research/{research_id}/claims` | Yes | Paginated claims with citation/evidence counts and support status |
+| GET | `/api/v1/claims/{claim_id}` | Yes | Claim with citations and evidence records |
+
+#### Search request
+
+```json
+{
+  "query": "retrieval augmented generation",
+  "limit": 10,
+  "providers": ["openalex", "crossref"],
+  "year_from": 2020,
+  "year_to": 2026
+}
+```
+
+- `query`: 3–500 characters after trimming.
+- `limit`: 1–25 (default 10). This is the per-provider page size; deduplication can
+  reduce the number of returned items.
+- `providers`: optional subset of `openalex`, `crossref`; default is both in that order.
+- `year_from`/`year_to`: optional 1500–2100; `year_from <= year_to`.
+- Only bibliographic metadata and available abstracts are retrieved. No full texts or
+  PDF downloads occur.
+- Search is cached in-process for 15 minutes per provider/query/limit/year key; failed
+  provider requests are not cached. The cache is not persistent or shared across
+  processes.
+
+Search response (HTTP 200):
+
+```json
+{
+  "query": "retrieval augmented generation",
+  "providers_requested": ["openalex", "crossref"],
+  "providers_succeeded": ["openalex", "crossref"],
+  "providers_failed": [],
+  "warnings": [],
+  "cache_hits": 0,
+  "new_sources": 2,
+  "existing_sources": 0,
+  "provider_totals": {"openalex": 287049, "crossref": 1014213},
+  "items": [
+    {
+      "id": "b6d9a9c0-2e5a-4bd9-9a51-6a5f3d2b0f11",
+      "research_id": "6a2e0d5c-1f69-4a95-9d35-1e53f8e43b2f",
+      "title": "Active Retrieval Augmented Generation",
+      "authors": [{"name": "Example Author", "orcid": "0000-0002-1825-0097"}],
+      "publication_year": 2023,
+      "venue": "Conference on Empirical Methods in Natural Language Processing",
+      "abstract": "Plain-text abstract reconstructed from provider metadata.",
+      "doi": "10.18653/v1/2023.emnlp-main.495",
+      "openalex_id": "W4389519118",
+      "crossref_id": null,
+      "semantic_scholar_id": null,
+      "url": "https://doi.org/10.18653/v1/2023.emnlp-main.495",
+      "pdf_url": null,
+      "license": "cc-by",
+      "source_provider": "openalex",
+      "verification_status": "UNVERIFIED",
+      "verified_at": null,
+      "retrieved_at": "2026-12-25T18:30:00.000000+00:00",
+      "source_metadata": {
+        "providers": ["openalex"],
+        "provider_records": {"openalex": {"cited_by_count": 1234}}
+      },
+      "created_at": "2026-12-25T18:30:00.000000+00:00"
+    }
+  ]
+}
+```
+
+- `provider_totals` are provider-reported total match counts for the query; they are not
+  deduplicated and do not imply that ORION retrieved all of them.
+- New sources start `verification_status = UNVERIFIED`; metadata retrieval is not
+  independent verification.
+- `source_metadata` preserves bounded provider-specific provenance and all providers
+  that contributed to a merged record.
+- Partial provider failures are reported in `providers_failed`/`warnings`; results
+  from successful providers are still returned.
+- If **all** providers fail, the endpoint returns `502` with
+  `error.code = literature_search_failed` and `details.providers_failed`; a
+  `sources_search_failed` event is recorded and no source is fabricated.
+- Unlike the per-provider error class, the search endpoint never returns raw provider
+  bodies.
+
+`GET /research/{research_id}/sources` returns the standard page envelope of source
+objects. `q` is an optional case-insensitive filter over title, abstract, and venue.
+Pagination `limit` is 1–100.
+
+Source detail adds `citations`:
+
+```json
+{
+  "citations": [
+    {
+      "citation_id": "…",
+      "claim_id": "…",
+      "claim_statement": "The source reports a measurable effect.",
+      "claim_origin": "MODEL_GENERATED",
+      "claim_support_status": "EVIDENCE_LINKED",
+      "citation_verification_status": "UNVERIFIED",
+      "locator": "Abstract",
+      "verified_at": null,
+      "created_at": "2026-12-25T18:31:00.000000+00:00"
+    }
+  ]
+}
+```
+
+#### Claims and evidence
+
+Claims currently exist through the literature/workflow services; the HTTP API exposes
+read access. Claim creation is wired into the workflow in a later phase.
+
+`GET /research/{research_id}/claims` item fields:
+
+```json
+{
+  "id": "…",
+  "research_id": "…",
+  "hypothesis_id": null,
+  "statement": "Evidence-grounded research requires traceable citations.",
+  "claim_type": "FINDING",
+  "origin": "MODEL_GENERATED",
+  "evidence_required": true,
+  "support_status": "EVIDENCE_LINKED",
+  "citation_count": 1,
+  "evidence_count": 1,
+  "created_at": "…",
+  "updated_at": "…"
+}
+```
+
+`GET /claims/{claim_id}` adds `citations` and `evidence`:
+
+- Citation fields: `id`, `source_id`, `source_title`, `source_verification_status`,
+  `locator`, `quoted_text`, `verification_status`, `verification_method`, `verified_at`,
+  `created_at`.
+- Evidence fields: `id`, `source_id`, `citation_id`, `experiment_run_id`,
+  `evidence_type`, `excerpt`, `direction`, `verification_method`, `created_at`.
+
+Semantics enforced by tests:
+
+- A claim with no citation stays `UNVERIFIED`; adding a citation changes it to
+  `EVIDENCE_LINKED`, not to "supported".
+- Source and citation verification remain `UNVERIFIED` until an explicit verification
+  step (auditor phase) records a method and timestamp.
+- Evidence direction defaults to `UNASSESSED`.
+- A citation for a claim must reference a source in the **same research**; an evidence
+  record must reference a basis (source, citation, or experiment run) and consistent
+  records; invalid links are rejected by the application service.
+- Cross-workspace sources, claims, and lists return `404`.
+
 ### Not yet implemented
 
 The following are planned and must not be treated as available:
 
 - Research lifecycle control: `POST /research/{id}/start`, `/pause`, `/resume`,
   `/cancel`, and workflow execution/approval endpoints.
-- Literature discovery and sources/claims/citations/evidence endpoints.
+- Claim/citation/evidence **write** endpoints (services exist; workflow wiring arrives
+  in a later phase).
 - Hypothesis creation/listing and experiment approval/run endpoints.
 - Evaluation, audit, report, export, knowledge graph, provider settings, datasets,
   artifact download, and metrics endpoints.
@@ -267,6 +427,11 @@ curl -sS -X POST "$BASE/api/v1/projects/<project_id>/research" \
   -H "$HELLO" -H 'Content-Type: application/json' \
   -d '{"question":"Does repeated sampling change a model answer?","objectives":["Measure stability"]}'
 
+curl -sS -X POST "$BASE/api/v1/research/<research_id>/sources/search" \
+  -H "$HELLO" -H 'Content-Type: application/json' \
+  -d '{"query":"retrieval augmented generation","limit":5}'
+
+curl -sS "$BASE/api/v1/research/<research_id>/sources" -H "$HELLO"
 curl -sS "$BASE/api/v1/research/<research_id>/events" -H "$HELLO"
 ```
 

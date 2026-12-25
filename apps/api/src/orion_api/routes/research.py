@@ -9,9 +9,9 @@ from fastapi import APIRouter, Query, status
 
 from orion_api.auth import CurrentPrincipal
 from orion_api.dependencies import SessionDep
+from orion_core.schemas import Page
 from orion_research import research as research_service
 from orion_research.schemas import (
-    Page,
     ResearchCreate,
     ResearchEventRead,
     ResearchRead,

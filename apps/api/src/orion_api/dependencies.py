@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session
 
 from orion_core.config import Settings
 from orion_infrastructure.database.session import Database
+from orion_literature.service import LiteratureService
 
 
 def get_app_settings(request: Request) -> Settings:
@@ -20,6 +21,11 @@ def get_app_settings(request: Request) -> Settings:
 def get_database(request: Request) -> Database:
     database: Database = request.app.state.database
     return database
+
+
+def get_literature_service(request: Request) -> LiteratureService:
+    service: LiteratureService = request.app.state.literature_service
+    return service
 
 
 def get_session(request: Request) -> Iterator[Session]:

@@ -10,6 +10,7 @@ dependencies = [
     "orion-api",
     "orion-core",
     "orion-infrastructure",
+    "orion-literature",
     "orion-providers",
     "orion-research",
 ]
@@ -21,6 +22,7 @@ package = false
 members = [
     "apps/api",
     "packages/core",
+    "packages/literature",
     "packages/providers",
     "packages/research",
     "infrastructure",
@@ -30,6 +32,7 @@ members = [
 orion-api = { workspace = true }
 orion-core = { workspace = true }
 orion-infrastructure = { workspace = true }
+orion-literature = { workspace = true }
 orion-providers = { workspace = true }
 orion-research = { workspace = true }
 
@@ -94,9 +97,9 @@ ignore = ["E501"]
 known-first-party = [
     "orion_core",
     "orion_infrastructure",
+    "orion_literature",
     "orion_providers",
     "orion_storage",
-    "orion_literature",
     "orion_agents",
     "orion_hypotheses",
     "orion_evaluation",

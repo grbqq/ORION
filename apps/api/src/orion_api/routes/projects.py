@@ -10,8 +10,9 @@ from fastapi import APIRouter, Query, Response, status
 from orion_api.auth import CurrentPrincipal
 from orion_api.dependencies import SessionDep
 from orion_core.domain.enums import ProjectStatus
+from orion_core.schemas import Page
 from orion_research import projects as project_service
-from orion_research.schemas import Page, ProjectCreate, ProjectRead, ProjectUpdate
+from orion_research.schemas import ProjectCreate, ProjectRead, ProjectUpdate
 
 router = APIRouter(tags=["projects"])
 

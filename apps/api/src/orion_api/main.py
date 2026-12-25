@@ -18,6 +18,7 @@ from orion_api import __version__
 from orion_api.errors import install_exception_handlers
 from orion_api.middleware import ObservabilityMiddleware
 from orion_api.routes import health as health_routes
+from orion_api.routes import literature as literature_routes
 from orion_api.routes import projects as project_routes
 from orion_api.routes import research as research_routes
 from orion_api.startup import ensure_local_directories
@@ -25,6 +26,7 @@ from orion_core.config import Settings, get_settings
 from orion_core.logging import configure_logging, get_logger
 from orion_infrastructure.database.session import create_database
 from orion_infrastructure.observability.metrics import MetricsRegistry
+from orion_literature.factory import build_literature_service
 
 logger = get_logger("orion_api")
 
@@ -44,6 +46,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         ensure_local_directories(resolved)
         database = create_database(resolved)
         app.state.database = database
+        literature_service = build_literature_service(resolved)
+        app.state.literature_service = literature_service
         if database.check_connection():
             logger.info("application_started", extra={"event": "application_started"})
         else:
@@ -54,6 +58,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         try:
             yield
         finally:
+            await literature_service.aclose()
             database.dispose()
             logger.info("application_stopped", extra={"event": "application_stopped"})
 
@@ -80,6 +85,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(health_routes.router, include_in_schema=False)
     app.include_router(project_routes.router, prefix=prefix)
     app.include_router(research_routes.router, prefix=prefix)
+    app.include_router(literature_routes.router, prefix=prefix)
 
     app.add_middleware(
         ObservabilityMiddleware,

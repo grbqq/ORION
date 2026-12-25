@@ -79,6 +79,9 @@ class Settings(BaseSettings):
     deepseek_default_model: str = "deepseek-flash"
     provider_timeout_seconds: float = Field(default=60.0, gt=0, le=600)
     provider_max_retries: int = Field(default=2, ge=0, le=5)
+    literature_contact_email: str | None = None
+    literature_timeout_seconds: float = Field(default=20.0, gt=0, le=120)
+    literature_max_retries: int = Field(default=2, ge=0, le=5)
     workflow_max_seconds: int = Field(default=1800, ge=30, le=24 * 3600)
     expensive_rate_limit_per_minute: int = Field(default=30, ge=1, le=600)
     max_upload_bytes: int = Field(default=10 * 1024 * 1024, gt=0, le=100 * 1024 * 1024)
@@ -120,6 +123,18 @@ class Settings(BaseSettings):
         stripped = value.strip().rstrip("/")
         if not stripped.startswith(("https://", "http://")):
             raise ValueError("deepseek_base_url must be an http(s) URL")
+        return stripped
+
+    @field_validator("literature_contact_email")
+    @classmethod
+    def _validate_contact_email(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        stripped = value.strip()
+        if not stripped:
+            return None
+        if "@" not in stripped or len(stripped) > 320:
+            raise ValueError("literature_contact_email must look like an email address")
         return stripped
 
     @model_validator(mode="after")

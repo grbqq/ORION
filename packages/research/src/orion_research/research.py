@@ -11,6 +11,7 @@ from sqlalchemy.orm import Session
 from orion_core.domain.enums import ProjectStatus, ResearchStage, ResearchStatus
 from orion_core.domain.state_machines import validate_research_transition
 from orion_core.errors import ConflictError, NotFoundError
+from orion_core.schemas import Page
 from orion_core.time import utcnow
 from orion_infrastructure.database.models import (
     ProviderConfiguration,
@@ -28,7 +29,6 @@ from orion_research.events import (
 from orion_research.pagination import validate_pagination
 from orion_research.projects import project_status_for_new_research
 from orion_research.schemas import (
-    Page,
     ResearchCreate,
     ResearchEventRead,
     ResearchRead,

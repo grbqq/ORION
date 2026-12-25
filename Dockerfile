@@ -19,6 +19,7 @@ WORKDIR /app
 COPY pyproject.toml uv.lock README.md .python-version alembic.ini ./
 COPY apps/api/pyproject.toml apps/api/pyproject.toml
 COPY packages/core/pyproject.toml packages/core/pyproject.toml
+COPY packages/literature/pyproject.toml packages/literature/pyproject.toml
 COPY packages/providers/pyproject.toml packages/providers/pyproject.toml
 COPY packages/research/pyproject.toml packages/research/pyproject.toml
 COPY infrastructure/pyproject.toml infrastructure/pyproject.toml

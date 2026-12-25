@@ -19,13 +19,6 @@ from orion_core.domain.enums import (
 from orion_core.domain.types import UTCDateTime
 
 
-class Page[T](BaseModel):
-    items: list[T]
-    total: int
-    limit: int
-    offset: int
-
-
 def _strip_required(value: str, field_name: str) -> str:
     stripped = value.strip()
     if not stripped:

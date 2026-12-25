@@ -5,8 +5,8 @@
 
 ## Current state
 
-- **Last completed phase:** Phase 3 — Provider infrastructure
-- **Next phase:** Phase 4 — Literature and evidence
+- **Last completed phase:** Phase 4 — Literature and evidence
+- **Next phase:** Phase 5 — Research workflow and agent runtime
 - **Date (UTC):** 2026-12-25
 - **Branch:** `main`
 - **Remote:** none configured; nothing has been pushed.
@@ -383,3 +383,110 @@ uv run --no-sync pip-audit --skip-editable
 timeouts and fixtures, metadata normalisation/deduplication, source persistence,
 claims/citations/evidence relations, literature APIs, and honest citation-status
 semantics (metadata existence versus claim support).
+
+## Phase 4 — Literature and evidence
+
+**Status:** COMPLETED
+
+### Completed
+
+- Implemented `orion-literature` with a `LiteratureClient` contract and real HTTPX
+  clients for OpenAlex and Crossref:
+  - metadata search, DOI lookup, bounded timeouts/retries, `Retry-After`;
+  - optional polite-pool contact email, descriptive User-Agent, per-client 0.2s request
+    interval;
+  - in-process 15-minute TTL/LRU search-page cache;
+  - no full-text/PDF downloads, no access-control bypass.
+- Implemented normalisation: DOI/ORCID/ID/URL/year sanitisation, plain-text abstracts
+  (OpenAlex inverted-index reconstruction; Crossref JATS stripping), bounded fields,
+  provider provenance.
+- Implemented deduplication within a search batch and against persisted sources, with
+  provider-record merging and reuse of existing rows without silent rewrites.
+- Implemented source persistence with `UNVERIFIED` initial status and a search event;
+  partial provider failures are reported; all-provider failure returns a safe
+  `502 literature_search_failed` and records a failure event.
+- Implemented claims, citations, and evidence-record services with explicit layered
+  semantics: citation linking marks a claim `EVIDENCE_LINKED`, not supported; source
+  and citation verification remain `UNVERIFIED`; evidence direction defaults to
+  `UNASSESSED`.
+- Added workspace-scoped read APIs: search sources, list sources (with `q` filter),
+  source detail with citing claims, list claims, claim detail with citations/evidence.
+- Added unit, contract, and integration tests with fake literature clients; tests do
+  not require external network access.
+- Wrote `docs/architecture/LITERATURE_ARCHITECTURE.md`, ADR-0010, and ADR-0011;
+  updated API reference, README, development guide, and data architecture.
+- Performed manual live smoke tests against real OpenAlex and Crossref endpoints and a
+  live API search through a migrated SQLite instance.
+
+### Files created
+
+- `packages/literature/`: distribution with `models.py`, `normalization.py`, `cache.py`,
+  `transport.py`, `schemas.py`, `service.py`, `evidence.py`, `factory.py`, and
+  `clients/{base,openalex,crossref}.py`.
+- `apps/api/src/orion_api/routes/literature.py`.
+- `tests/unit/test_literature_{normalization,support,transport,clients}.py`.
+- `tests/contract/test_literature_contract.py`.
+- `tests/integration/test_literature_api.py`.
+- `docs/architecture/LITERATURE_ARCHITECTURE.md`.
+- `docs/decisions/ADR-0010-metadata-existence-is-not-claim-support.md`,
+  `docs/decisions/ADR-0011-polite-literature-clients-and-in-process-cache.md`.
+
+### Tests executed
+
+```bash
+cd ORION
+export UV_CACHE_DIR="$PWD/.uv-cache"
+uv run --no-sync pytest -q
+uv run --no-sync pytest -q --cov=orion_core --cov=orion_providers --cov=orion_literature --cov-report=term-missing
+uv run --no-sync pytest -m postgres -q -rs
+uv run --no-sync ruff check .
+uv run --no-sync ruff format --check .
+uv run --no-sync mypy packages apps infrastructure
+uv run --no-sync pip-audit --skip-editable
+```
+
+Additional manual verification:
+
+- Real OpenAlex search (`retrieval augmented generation`, limit 3): 3 sources returned,
+  reported total 287,049; DOI lookup matched the title; 9 authors and a 1,290-character
+  reconstructed abstract on the first record.
+- Real Crossref search: 3 sources returned, reported total 1,014,213; first record had a
+  DOI, year 2024, and no abstract/author list; DOI lookup matched the title.
+- Live API search (migrated SQLite, bootstrap, Uvicorn, authenticated POST): HTTP 200;
+  both providers succeeded; 4 sources stored and listed; first source
+  `Active Retrieval Augmented Generation`, DOI `10.18653/v1/2023.emnlp-main.495`,
+  provider `openalex`, status `UNVERIFIED`.
+
+### Test results
+
+- Full suite: **201 passed**, 1 third-party deprecation warning.
+- PostgreSQL-marked migration test: passed (not skipped).
+- Coverage: `orion_core` **94%**, `orion_providers` **92%**, `orion_literature` **87%**;
+  combined core+providers+literature **90%**.
+- `ruff check .`: all checks passed; `ruff format --check .`: 121 files formatted.
+- `mypy packages apps infrastructure`: success, 75 source files.
+- `pip-audit --skip-editable`: no known vulnerabilities.
+- No live provider call is part of the automated test suite.
+
+### Known issues / limitations
+
+- Semantic Scholar is not implemented; no automated tests depend on it.
+- No full-text access or automated semantic claim-support verification. Metadata
+  existence is deliberately not treated as support.
+- `sources.crossref_id` remains `NULL`; DOI is the Crossref identifier in this release.
+- Source/citation verification is not implemented yet; the auditor phase must perform
+  it. Evidence coverage will be low until then.
+- Claim/citation/evidence write paths exist only as services, not HTTP endpoints; the
+  workflow phase will create them.
+- Cache is in-process and not shared/persistent; HTTP-route rate limiting for searches
+  is not yet enforced.
+- Literature search routes are async while database access remains synchronous; loads
+  are small/local, but this should be revisited for high-volume deployment.
+- Docker/Compose remain unexecuted locally; CI has not run on GitHub.
+
+### Next phase
+
+**Phase 5 — Research workflow and agent runtime.** Implement prompt templates, typed
+agent outputs for the seven logical roles, execution limits, retry/repair, pause/cancel
+checkpoints, workflow orchestration through literature → hypotheses → experiment
+design, review gate, and agent/model-invocation records.

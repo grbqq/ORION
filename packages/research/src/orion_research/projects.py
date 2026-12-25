@@ -15,10 +15,11 @@ from sqlalchemy.orm import Session
 from orion_core.domain.enums import ProjectStatus, ResearchStatus
 from orion_core.domain.state_machines import validate_project_transition
 from orion_core.errors import ConflictError, NotFoundError
+from orion_core.schemas import Page
 from orion_core.time import utcnow
 from orion_infrastructure.database.models import Research, ResearchProject
 from orion_research.pagination import validate_pagination
-from orion_research.schemas import Page, ProjectCreate, ProjectRead, ProjectUpdate
+from orion_research.schemas import ProjectCreate, ProjectRead, ProjectUpdate
 
 _ACTIVE_RESEARCH_EXCLUDED = (ResearchStatus.COMPLETED, ResearchStatus.CANCELLED)
 

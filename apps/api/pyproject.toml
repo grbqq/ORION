@@ -13,6 +13,7 @@ dependencies = [
     "fastapi>=0.115,<1",
     "orion-core",
     "orion-infrastructure",
+    "orion-literature",
     "orion-research",
     "uvicorn[standard]>=0.32,<1",
 ]
