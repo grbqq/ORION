@@ -6,9 +6,10 @@ exposed at ``/health`` and ``/ready`` for infrastructure compatibility.
 
 from __future__ import annotations
 
+import asyncio
 import logging
 from collections.abc import AsyncIterator
-from contextlib import asynccontextmanager
+from contextlib import asynccontextmanager, suppress
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
@@ -34,6 +35,7 @@ from orion_infrastructure.database.session import create_database
 from orion_infrastructure.observability.metrics import MetricsRegistry
 from orion_literature.factory import build_literature_service
 from orion_research.providers import build_workspace_provider
+from orion_research.worker import WorkflowWorker
 from orion_storage import LocalArtifactStore
 
 logger = get_logger("orion_api")
@@ -60,8 +62,25 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         app.state.provider_factory = lambda session, workspace_id: build_workspace_provider(
             session, workspace_id, resolved
         )
+        worker = WorkflowWorker(
+            database.session,
+            provider_factory=lambda session, workspace_id: app.state.provider_factory(
+                session, workspace_id
+            ),
+            literature_service=lambda: app.state.literature_service,
+            store=app.state.store,
+            poll_seconds=resolved.workflow_worker_poll_seconds,
+            lease_seconds=resolved.workflow_job_lease_seconds,
+        )
+        app.state.workflow_worker = worker
+        worker_task: asyncio.Task[None] | None = None
         if database.check_connection():
             logger.info("application_started", extra={"event": "application_started"})
+            if resolved.workflow_inline_worker:
+                worker_task = asyncio.create_task(
+                    worker.run_forever(), name="orion-workflow-worker"
+                )
+                app.state.workflow_worker_task = worker_task
         else:
             logger.warning(
                 "application_started_without_database",
@@ -70,6 +89,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         try:
             yield
         finally:
+            if worker_task is not None:
+                worker_task.cancel()
+                with suppress(asyncio.CancelledError):
+                    await worker_task
             await literature_service.aclose()
             database.dispose()
             logger.info("application_stopped", extra={"event": "application_stopped"})

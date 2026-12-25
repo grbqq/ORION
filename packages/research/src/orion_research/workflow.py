@@ -1289,9 +1289,11 @@ class WorkflowOrchestrator:
             },
         )
 
-    async def run(self, phase: str) -> None:
+    async def run(self, phase: str, *, heartbeat: Callable[[], object] | None = None) -> None:
         if phase not in {"initial", "continue"}:
             raise WorkflowError("Workflow phase must be 'initial' or 'continue'.")
+        if heartbeat is not None:
+            heartbeat()
         self.session.expire_all()
         try:
             self.ensure_tasks()
@@ -1332,6 +1334,8 @@ class WorkflowOrchestrator:
                     self._experiment_design,
                 ]
                 for stage in stages:
+                    if heartbeat is not None:
+                        heartbeat()
                     if not self._check_control():
                         return
                     await stage()
@@ -1345,6 +1349,8 @@ class WorkflowOrchestrator:
                     self._report,
                 ]
                 for stage in stages:
+                    if heartbeat is not None:
+                        heartbeat()
                     if not self._check_control():
                         return
                     await stage()

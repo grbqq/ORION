@@ -18,6 +18,7 @@ WORKDIR /app
 # where possible, to keep Docker layer caching useful.
 COPY pyproject.toml uv.lock README.md .python-version alembic.ini ./
 COPY apps/api/pyproject.toml apps/api/pyproject.toml
+COPY apps/worker/pyproject.toml apps/worker/pyproject.toml
 COPY packages/core/pyproject.toml packages/core/pyproject.toml
 COPY packages/auditor/pyproject.toml packages/auditor/pyproject.toml
 COPY packages/benchmarks/pyproject.toml packages/benchmarks/pyproject.toml
@@ -37,6 +38,7 @@ RUN --mount=type=cache,target=/tmp/uv-cache \
     uv sync --frozen --no-dev --no-install-workspace
 
 COPY apps/api apps/api
+COPY apps/worker apps/worker
 COPY packages packages
 COPY infrastructure infrastructure
 

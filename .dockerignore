@@ -15,7 +15,6 @@ tmp
 tests
 docs
 apps/web
-apps/worker
 node_modules
 **/__pycache__
 **/*.pyc

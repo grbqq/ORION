@@ -83,6 +83,12 @@ class Settings(BaseSettings):
     literature_timeout_seconds: float = Field(default=20.0, gt=0, le=120)
     literature_max_retries: int = Field(default=2, ge=0, le=5)
     workflow_max_seconds: int = Field(default=1800, ge=30, le=24 * 3600)
+    # Durable workflow runtime. The API can embed a worker for easy local use; set
+    # this false and run `orion-worker` separately for a dedicated worker process.
+    workflow_inline_worker: bool = True
+    workflow_worker_poll_seconds: float = Field(default=0.5, gt=0, le=60)
+    workflow_job_lease_seconds: int = Field(default=300, ge=10, le=24 * 3600)
+    workflow_job_max_attempts: int = Field(default=3, ge=1, le=10)
     expensive_rate_limit_per_minute: int = Field(default=30, ge=1, le=600)
     max_upload_bytes: int = Field(default=10 * 1024 * 1024, gt=0, le=100 * 1024 * 1024)
     docs_enabled: bool = True

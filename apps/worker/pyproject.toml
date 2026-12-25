@@ -1,0 +1,25 @@
+[build-system]
+requires = ["hatchling>=1.27,<2"]
+build-backend = "hatchling.build"
+
+[project]
+name = "orion-worker"
+version = "0.1.0"
+description = "ORION durable workflow worker entrypoint"
+requires-python = ">=3.12"
+license = "Apache-2.0"
+authors = [{ name = "ORION Maintainers" }]
+dependencies = [
+    "orion-core",
+    "orion-infrastructure",
+    "orion-literature",
+    "orion-providers",
+    "orion-research",
+    "orion-storage",
+]
+
+[project.scripts]
+orion-worker = "orion_worker.main:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/orion_worker"]

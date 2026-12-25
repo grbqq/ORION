@@ -22,6 +22,7 @@ dependencies = [
     "orion-reporting",
     "orion-research",
     "orion-storage",
+    "orion-worker",
 ]
 
 [tool.uv]
@@ -30,6 +31,7 @@ package = false
 [tool.uv.workspace]
 members = [
     "apps/api",
+    "apps/worker",
     "packages/agents",
     "packages/auditor",
     "packages/benchmarks",
@@ -62,6 +64,7 @@ orion-providers = { workspace = true }
 orion-reporting = { workspace = true }
 orion-research = { workspace = true }
 orion-storage = { workspace = true }
+orion-worker = { workspace = true }
 
 [dependency-groups]
 dev = [

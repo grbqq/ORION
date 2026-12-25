@@ -15,6 +15,8 @@ from orion_core.domain.enums import (
     ResearchStage,
     ResearchStatus,
     TaskStatus,
+    WorkflowJobStatus,
+    WorkflowPhase,
 )
 from orion_core.domain.types import UTCDateTime
 
@@ -135,6 +137,25 @@ class ResearchRead(BaseModel):
     updated_at: UTCDateTime
     started_at: UTCDateTime | None
     completed_at: UTCDateTime | None
+
+
+class WorkflowJobRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    research_id: uuid.UUID
+    phase: WorkflowPhase
+    status: WorkflowJobStatus
+    attempts: int
+    max_attempts: int
+    available_at: UTCDateTime
+    started_at: UTCDateTime | None
+    completed_at: UTCDateTime | None
+    lease_expires_at: UTCDateTime | None
+    worker_id: str | None
+    last_error: str | None
+    created_at: UTCDateTime
+    updated_at: UTCDateTime
 
 
 class ResearchTaskRead(BaseModel):

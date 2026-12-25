@@ -141,6 +141,11 @@ def test_full_workflow_review_gate_execution_audit_and_report(
         assert by_key[key]["status"] == "COMPLETED", (key, by_key[key])
     assert by_key["experiment_execution"]["status"] == "PENDING"
     assert by_key["experiment_design"]["result"]["awaiting_human_approval"] is True
+    jobs = client.get(f"/api/v1/research/{research_id}/jobs", headers=auth_headers).json()
+    assert jobs["total"] == 1
+    assert jobs["items"][0]["phase"] == "initial"
+    assert jobs["items"][0]["status"] == "SUCCEEDED"
+    assert jobs["items"][0]["attempts"] == 1
 
     sources = client.get(f"/api/v1/research/{research_id}/sources", headers=auth_headers).json()
     assert sources["total"] == 1
@@ -198,6 +203,10 @@ def test_full_workflow_review_gate_execution_audit_and_report(
     assert completed["stage"] == "COMPLETED"
     assert completed["analysis_summary"]
     assert completed["error_message"] is None
+    jobs = client.get(f"/api/v1/research/{research_id}/jobs", headers=auth_headers).json()
+    assert jobs["total"] == 2
+    assert {item["phase"] for item in jobs["items"]} == {"initial", "continue"}
+    assert all(item["status"] == "SUCCEEDED" for item in jobs["items"])
 
     hypothesis_final = client.get(
         f"/api/v1/hypotheses/{hypothesis['id']}", headers=auth_headers
@@ -365,6 +374,8 @@ def test_cancel_at_review_gate_and_unstartable_states(
     cancelled = client.post(f"/api/v1/research/{research_id}/cancel", headers=auth_headers)
     assert cancelled.status_code == 202
     assert cancelled.json()["status"] == "CANCELLED"
+    jobs = client.get(f"/api/v1/research/{research_id}/jobs", headers=auth_headers).json()
+    assert jobs["total"] == 1
     again = client.post(f"/api/v1/research/{research_id}/cancel", headers=auth_headers)
     assert again.status_code == 409
     start_again = client.post(f"/api/v1/research/{research_id}/start", headers=auth_headers)

@@ -43,6 +43,7 @@ from orion_infrastructure.database.models.research import (
     ResearchTask,
 )
 from orion_infrastructure.database.models.verification import AuditFinding, AuditRecord
+from orion_infrastructure.database.models.workflow import WorkflowJob
 
 __all__ = [
     "AgentRun",
@@ -75,5 +76,6 @@ __all__ = [
     "ResearchTask",
     "Source",
     "User",
+    "WorkflowJob",
     "Workspace",
 ]

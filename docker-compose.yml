@@ -33,6 +33,7 @@ services:
       ORION_ALLOWED_HOSTS: '["localhost","127.0.0.1","api"]'
       ORION_LOG_LEVEL: ${ORION_LOG_LEVEL:-INFO}
       ORION_LOG_JSON: "true"
+      ORION_WORKFLOW_INLINE_WORKER: "false"
     command:
       - sh
       - -c
@@ -55,6 +56,27 @@ services:
       start_period: 20s
       retries: 3
     restart: unless-stopped
+
+  worker:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    environment:
+      ORION_ENVIRONMENT: development
+      ORION_DATABASE_URL: postgresql+psycopg://orion:orion-local-dev@db:5432/orion
+      ORION_STORAGE_ROOT: /app/data
+      ORION_DEFAULT_PROVIDER: ${ORION_DEFAULT_PROVIDER:-mock}
+      DEEPSEEK_API_KEY: ${DEEPSEEK_API_KEY:-}
+      ORION_LOG_LEVEL: ${ORION_LOG_LEVEL:-INFO}
+      ORION_LOG_JSON: "true"
+    command: ["orion-worker"]
+    volumes:
+      - orion_data:/app/data
+    depends_on:
+      api:
+        condition: service_healthy
+    restart: unless-stopped
+
 
 volumes:
   orion_postgres:

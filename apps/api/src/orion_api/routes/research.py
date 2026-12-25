@@ -5,12 +5,12 @@ from __future__ import annotations
 import uuid
 from typing import Annotated
 
-from fastapi import APIRouter, BackgroundTasks, Query, Request, status
+from fastapi import APIRouter, Query, status
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from orion_api.auth import CurrentPrincipal
-from orion_api.dependencies import SessionDep
+from orion_api.dependencies import SessionDep, SettingsDep
 from orion_core.domain.enums import ExperimentStatus, ResearchStage, ResearchStatus
 from orion_core.errors import ConflictError
 from orion_core.events import (
@@ -23,13 +23,15 @@ from orion_core.time import utcnow
 from orion_infrastructure.database.events import record_research_event
 from orion_infrastructure.database.models import Experiment
 from orion_research import research as research_service
+from orion_research.jobs import enqueue_workflow_job, list_workflow_jobs
 from orion_research.schemas import (
     ResearchCreate,
     ResearchEventRead,
     ResearchRead,
     ResearchTaskRead,
+    WorkflowJobRead,
 )
-from orion_research.workflow import build_orchestrator, phase_for_stage
+from orion_research.workflow import phase_for_stage
 
 router = APIRouter(tags=["research"])
 
@@ -131,29 +133,6 @@ def list_research_events(
     )
 
 
-async def _run_workflow_background(
-    state: object, workspace_id: uuid.UUID, research_id: uuid.UUID, phase: str
-) -> None:
-    database = state.database  # type: ignore[attr-defined]
-    session = database.session()
-    try:
-        orchestrator = build_orchestrator(
-            session,
-            workspace_id=workspace_id,
-            research_id=research_id,
-            provider_factory=state.provider_factory,  # type: ignore[attr-defined]
-            literature_service=state.literature_service,  # type: ignore[attr-defined]
-            store=state.store,  # type: ignore[attr-defined]
-        )
-        await orchestrator.run(phase)
-    except Exception:
-        import logging
-
-        logging.getLogger("orion_workflow").exception("workflow_background_failed")
-    finally:
-        session.close()
-
-
 def _pending_experiment_count(
     session: Session, workspace_id: uuid.UUID, research_id: uuid.UUID
 ) -> int:
@@ -169,6 +148,27 @@ def _pending_experiment_count(
     )
 
 
+@router.get(
+    "/research/{research_id}/jobs",
+    response_model=Page[WorkflowJobRead],
+    summary="List durable workflow jobs for a research",
+)
+def list_research_jobs(
+    research_id: uuid.UUID,
+    principal: CurrentPrincipal,
+    session: SessionDep,
+    limit: Annotated[int, Query(ge=1, le=100)] = 20,
+    offset: Annotated[int, Query(ge=0)] = 0,
+) -> Page[WorkflowJobRead]:
+    return list_workflow_jobs(
+        session,
+        workspace_id=principal.workspace_id,
+        research_id=research_id,
+        limit=limit,
+        offset=offset,
+    )
+
+
 @router.post(
     "/research/{research_id}/start",
     response_model=ResearchRead,
@@ -179,8 +179,7 @@ def start_research(
     research_id: uuid.UUID,
     principal: CurrentPrincipal,
     session: SessionDep,
-    background_tasks: BackgroundTasks,
-    request: Request,
+    settings: SettingsDep,
 ) -> ResearchRead:
     research = research_service.get_research_record(session, principal.workspace_id, research_id)
     if research.status not in {
@@ -211,10 +210,15 @@ def start_research(
     research.cancel_requested = False
     research.error_message = None
     research.updated_at = utcnow()
-    session.commit()
-    background_tasks.add_task(
-        _run_workflow_background, request.app.state, principal.workspace_id, research_id, phase
+    enqueue_workflow_job(
+        session,
+        workspace_id=principal.workspace_id,
+        research_id=research_id,
+        phase=phase,
+        max_attempts=settings.workflow_job_max_attempts,
+        actor="user",
     )
+    session.commit()
     return research_service.get_research(session, principal.workspace_id, research_id)
 
 
@@ -260,8 +264,7 @@ def resume_research(
     research_id: uuid.UUID,
     principal: CurrentPrincipal,
     session: SessionDep,
-    background_tasks: BackgroundTasks,
-    request: Request,
+    settings: SettingsDep,
 ) -> ResearchRead:
     research = research_service.get_research_record(session, principal.workspace_id, research_id)
     if research.status != ResearchStatus.PAUSED:
@@ -275,10 +278,15 @@ def resume_research(
     research.pause_requested = False
     research.error_message = None
     research.updated_at = utcnow()
-    session.commit()
-    background_tasks.add_task(
-        _run_workflow_background, request.app.state, principal.workspace_id, research_id, phase
+    enqueue_workflow_job(
+        session,
+        workspace_id=principal.workspace_id,
+        research_id=research_id,
+        phase=phase,
+        max_attempts=settings.workflow_job_max_attempts,
+        actor="user",
     )
+    session.commit()
     return research_service.get_research(session, principal.workspace_id, research_id)
 
 
@@ -342,8 +350,7 @@ def continue_research(
     research_id: uuid.UUID,
     principal: CurrentPrincipal,
     session: SessionDep,
-    background_tasks: BackgroundTasks,
-    request: Request,
+    settings: SettingsDep,
 ) -> ResearchRead:
     research = research_service.get_research_record(session, principal.workspace_id, research_id)
     if research.status != ResearchStatus.REVIEWING:
@@ -367,8 +374,13 @@ def continue_research(
         commit=False,
     )
     research.updated_at = utcnow()
-    session.commit()
-    background_tasks.add_task(
-        _run_workflow_background, request.app.state, principal.workspace_id, research_id, "continue"
+    enqueue_workflow_job(
+        session,
+        workspace_id=principal.workspace_id,
+        research_id=research_id,
+        phase="continue",
+        max_attempts=settings.workflow_job_max_attempts,
+        actor="user",
     )
+    session.commit()
     return research_service.get_research(session, principal.workspace_id, research_id)

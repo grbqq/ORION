@@ -50,6 +50,19 @@ class TaskStatus(StrEnum):
     SKIPPED = "SKIPPED"
 
 
+class WorkflowPhase(StrEnum):
+    INITIAL = "initial"
+    CONTINUE = "continue"
+
+
+class WorkflowJobStatus(StrEnum):
+    QUEUED = "QUEUED"
+    RUNNING = "RUNNING"
+    SUCCEEDED = "SUCCEEDED"
+    FAILED = "FAILED"
+    CANCELLED = "CANCELLED"
+
+
 class AgentRole(StrEnum):
     PLANNER = "PLANNER"
     LITERATURE_ANALYST = "LITERATURE_ANALYST"

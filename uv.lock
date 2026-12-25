@@ -30,6 +30,7 @@ members = [
     "orion-reporting",
     "orion-research",
     "orion-storage",
+    "orion-worker",
     "orion-workspace",
 ]
 
@@ -1578,6 +1579,29 @@ dependencies = [
 requires-dist = [{ name = "orion-core", editable = "packages/core" }]
 
 [[package]]
+name = "orion-worker"
+version = "0.1.0"
+source = { editable = "apps/worker" }
+dependencies = [
+    { name = "orion-core" },
+    { name = "orion-infrastructure" },
+    { name = "orion-literature" },
+    { name = "orion-providers" },
+    { name = "orion-research" },
+    { name = "orion-storage" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "orion-core", editable = "packages/core" },
+    { name = "orion-infrastructure", editable = "infrastructure" },
+    { name = "orion-literature", editable = "packages/literature" },
+    { name = "orion-providers", editable = "packages/providers" },
+    { name = "orion-research", editable = "packages/research" },
+    { name = "orion-storage", editable = "packages/storage" },
+]
+
+[[package]]
 name = "orion-workspace"
 version = "0.1.0"
 source = { virtual = "." }
@@ -1597,6 +1621,7 @@ dependencies = [
     { name = "orion-reporting" },
     { name = "orion-research" },
     { name = "orion-storage" },
+    { name = "orion-worker" },
 ]
 
 [package.dev-dependencies]
@@ -1631,6 +1656,7 @@ requires-dist = [
     { name = "orion-reporting", editable = "packages/reporting" },
     { name = "orion-research", editable = "packages/research" },
     { name = "orion-storage", editable = "packages/storage" },
+    { name = "orion-worker", editable = "apps/worker" },
 ]
 
 [package.metadata.requires-dev]
