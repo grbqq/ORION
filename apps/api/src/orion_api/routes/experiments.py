@@ -20,6 +20,7 @@ from orion_core.schemas import Page
 from orion_evaluation.schemas import RunMetricsResponse
 from orion_evaluation.service import get_run_metrics
 from orion_experiments import service as experiment_service
+from orion_experiments.registry import LLM_EXPERIMENT_TYPES
 from orion_experiments.schemas import (
     DatasetRead,
     ExperimentCreate,
@@ -175,7 +176,7 @@ async def run_experiment(
         session, workspace_id=principal.workspace_id, experiment_id=experiment_id
     )
     provider = None
-    if experiment.experiment_type == "llm_stability" and experiment.status.value == "APPROVED":
+    if experiment.experiment_type in LLM_EXPERIMENT_TYPES and experiment.status.value == "APPROVED":
         provider = provider_factory(session, principal.workspace_id)
     try:
         return await experiment_service.run_experiment(

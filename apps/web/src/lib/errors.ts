@@ -170,6 +170,72 @@ const CONFLICT_GUIDANCE: Record<string, string> = {
   hypothesis_not_testable:
     'The hypothesis is not in a testable state. Approve an experiment for it and make sure it is ready for testing.',
   report_not_generated: 'The report is not ready to export yet. Wait for generation to finish and try again.',
+  claim_has_no_citations:
+    'This claim has no citations to assess. Link at least one source citation before running evidence verification.',
+  too_many_citations:
+    'A claim can have at most 20 cited sources per verification run. Reduce its citations before verifying.',
+  assessment_not_reviewable:
+    'Only proposed assessments can be reviewed. This one was already reviewed or superseded — refresh to see its current state.',
+};
+
+/**
+ * Provider failures come from the API with provider-specific codes and
+ * statuses (502/503/504). They are not generic server errors: the fix is
+ * usually server-side configuration, so they get specific titles, hints, and
+ * retry semantics. Credentials are never involved on the client side.
+ */
+const PROVIDER_ERROR_COPY: Record<
+  string,
+  { title: string; message: string; hint: string; retryable: boolean }
+> = {
+  provider_not_configured: {
+    title: 'Model provider not configured',
+    message: 'Model-backed work cannot run until the provider is configured on the API server.',
+    hint: 'Configure the provider server-side (DeepSeek API key, and ORION_ALLOW_PAID_PROVIDER_CALLS=true for paid calls) or switch the workspace default to the mock provider. Provider keys never reach this browser.',
+    retryable: false,
+  },
+  provider_authentication_failed: {
+    title: 'Provider credential rejected',
+    message: 'The model provider rejected the credential configured on the API server.',
+    hint: 'Ask the API operator to review the server-side provider key. It is never shown to this browser.',
+    retryable: false,
+  },
+  provider_rate_limited: {
+    title: 'Provider rate limited',
+    message: "The model provider's rate limit was reached.",
+    hint: 'Wait a moment and retry.',
+    retryable: true,
+  },
+  provider_timeout: {
+    title: 'Provider timed out',
+    message: 'The model provider did not respond in time.',
+    hint: 'Retry; if it keeps timing out, ask the operator to review the provider timeout setting.',
+    retryable: true,
+  },
+  provider_unavailable: {
+    title: 'Provider unavailable',
+    message: 'The model provider could not be reached.',
+    hint: 'Retry in a moment.',
+    retryable: true,
+  },
+  provider_invalid_request: {
+    title: 'Provider request rejected',
+    message: 'The model provider rejected the request.',
+    hint: 'Retry with different inputs, or check the provider configuration.',
+    retryable: false,
+  },
+  provider_invalid_response: {
+    title: 'Provider response invalid',
+    message: 'The model provider returned a response ORION could not use.',
+    hint: 'Retry; if it persists, check the provider configuration and API logs.',
+    retryable: true,
+  },
+  provider_structured_output_invalid: {
+    title: 'Provider response invalid',
+    message: 'The model provider response did not match the required structure.',
+    hint: 'Retry; if it persists, try a different model or check the provider configuration.',
+    retryable: true,
+  },
 };
 
 const CODE_MESSAGES: Record<string, string> = {
@@ -260,6 +326,16 @@ export function formatApiError(error: unknown): FormattedError {
         hint: 'Reconnect with a token issued by `uv run orion-bootstrap`. Tokens are shown only once when issued.',
       };
     }
+    const providerCopy = PROVIDER_ERROR_COPY[code];
+    if (providerCopy) {
+      return {
+        ...base,
+        title: providerCopy.title,
+        message: error.message || providerCopy.message,
+        hint: providerCopy.hint,
+        retryable: providerCopy.retryable,
+      };
+    }
     if (status === 403) {
       return {
         ...base,
@@ -294,10 +370,22 @@ export function formatApiError(error: unknown): FormattedError {
       };
     }
     if (status === 422) {
+      // Request-validation errors carry a `details.errors` list. Domain
+      // validation errors (for example "this claim has no citations") use a
+      // custom code and a safe descriptive message but no field list: show that
+      // message instead of a generic form error.
+      const hasFields = fields.length > 0;
       return {
         ...base,
-        title: 'Check the highlighted fields',
-        message: fields[0]?.message ?? 'Some submitted values are not valid. Review the form and try again.',
+        title:
+          hasFields || code === 'validation_error'
+            ? 'Check the highlighted fields'
+            : 'Request could not be processed',
+        message:
+          fields[0]?.message ??
+          CODE_MESSAGES[code] ??
+          error.message ??
+          'Some submitted values are not valid. Review the form and try again.',
         hint: fields.length > 1 ? `${fields.length - 1} more validation issue(s) were reported.` : undefined,
       };
     }

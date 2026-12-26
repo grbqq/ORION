@@ -42,6 +42,7 @@ from orion_infrastructure.database.models import (
     AuditRecord,
     Citation,
     Claim,
+    ClaimSupportAssessment,
     EvaluationRun,
     EvidenceRecord,
     Experiment,
@@ -159,6 +160,7 @@ class _Context:
     claims: list[Claim]
     citations: list[Citation]
     evidence: list[EvidenceRecord]
+    support_assessments: list[ClaimSupportAssessment]
     hypotheses: list[Hypothesis]
     experiments: list[Experiment]
     configurations: dict[uuid.UUID, ExperimentConfiguration]
@@ -211,6 +213,17 @@ def _load_context(session: Session, workspace_id: uuid.UUID, research_id: uuid.U
             .join(Claim, Claim.id == EvidenceRecord.claim_id)
             .where(Claim.workspace_id == workspace_id, Claim.research_id == research_id)
             .order_by(EvidenceRecord.created_at.asc())
+        )
+    )
+    support_assessments = list(
+        session.scalars(
+            select(ClaimSupportAssessment)
+            .where(
+                ClaimSupportAssessment.workspace_id == workspace_id,
+                ClaimSupportAssessment.research_id == research_id,
+                ClaimSupportAssessment.review_status != "SUPERSEDED",
+            )
+            .order_by(ClaimSupportAssessment.created_at.asc())
         )
     )
     hypotheses = list(
@@ -303,6 +316,7 @@ def _load_context(session: Session, workspace_id: uuid.UUID, research_id: uuid.U
         claims=claims,
         citations=citations,
         evidence=evidence,
+        support_assessments=support_assessments,
         hypotheses=hypotheses,
         experiments=experiments,
         configurations=configurations,
@@ -591,11 +605,26 @@ def _build_sections(
                     f"- Valid samples: {run.result.get('valid')} / {run.result.get('attempted')}; "
                     f"repetitions: {run.result.get('repetitions')}"
                 )
+            elif experiment_type == "llm_condition_replication":
+                result_lines.append(
+                    f"- Valid samples: {run.result.get('valid')} / {run.result.get('attempted')}; "
+                    f"conditions: {run.result.get('condition_count')}; "
+                    f"repetitions per condition: {run.result.get('repetitions')}; "
+                    f"temperatures: {run.result.get('temperatures')}"
+                )
             elif experiment_type == "dataset_classification":
                 result_lines.append(
                     f"- Dataset: {_safe_line(run.result.get('dataset_name'))} "
                     f"v{_safe_line(run.result.get('dataset_version'))}; "
                     f"test samples: {run.result.get('n_test')}; train samples: {run.result.get('n_train')}; "
+                    f"rows dropped: {run.result.get('rows_dropped', 0)}"
+                )
+            elif experiment_type == "dataset_classification_cv":
+                result_lines.append(
+                    f"- Dataset: {_safe_line(run.result.get('dataset_name'))} "
+                    f"v{_safe_line(run.result.get('dataset_version'))}; "
+                    f"seeds: {run.result.get('seeds')}; folds: {run.result.get('n_splits')}; "
+                    f"out-of-fold predictions: {run.result.get('n_oof_predictions')}; "
                     f"rows dropped: {run.result.get('rows_dropped', 0)}"
                 )
         result_lines.append("")
@@ -689,10 +718,33 @@ def _build_sections(
         evidence_lines.append(
             "- Evidence coverage: not calculated (no evidence-requiring claims or no audit)."
         )
+    if context.support_assessments:
+        status_counts: dict[str, int] = {}
+        verdict_counts: dict[str, int] = {}
+        for assessment in context.support_assessments:
+            status_counts[assessment.review_status.value] = (
+                status_counts.get(assessment.review_status.value, 0) + 1
+            )
+            verdict_counts[assessment.verdict.value] = (
+                verdict_counts.get(assessment.verdict.value, 0) + 1
+            )
+        evidence_lines.append(
+            f"- Semantic support assessments: {len(context.support_assessments)} active "
+            f"(review status: {status_counts}; verdicts: {verdict_counts})"
+        )
+        evidence_lines.append(
+            "- Model-generated support assessments are advisory until accepted by a human; "
+            "accepting an assessment does not rewrite the claim's support_status."
+        )
+    else:
+        evidence_lines.append(
+            "- Semantic support assessments: none recorded; source-level support has not "
+            "been evaluated by the evidence verifier."
+        )
     evidence_lines.append(
         "- Automated verification checks metadata existence and record integrity. It does not "
-        "establish that a source semantically supports a claim; claims labelled EVIDENCE_LINKED "
-        "remain unverified and may require human review."
+        "by itself establish that a source semantically supports a claim; claims labelled "
+        "EVIDENCE_LINKED remain unverified and may require human review."
     )
     sections.append(
         {
@@ -741,6 +793,9 @@ def _build_sections(
         "No full-text verification is implied, and an abstract cannot establish the full paper's conclusions.",
         "- Automated checks verify metadata existence/integrity and deterministic calculations; "
         "semantic claim support is not automatically established. Claims marked EVIDENCE_LINKED may require human review.",
+        "- Source-level support assessments produced by a model remain PROPOSED until a human "
+        "accepts or rejects them; accepted assessments are separate records and do not rewrite "
+        "claim.support_status or replace experiment outcomes.",
         "- External model providers may be nondeterministic even with fixed parameters. Requested seeds "
         "were recorded where applicable; the current DeepSeek API does not expose a seed parameter.",
         "- Registered experiment types, small samples, synthetic or small datasets, and single "

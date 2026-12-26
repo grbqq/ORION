@@ -13,6 +13,7 @@ from orion_core.domain.enums import (
     ExperimentStatus,
 )
 from orion_core.domain.types import UTCDateTime
+from orion_experiments.registry import ExperimentTypeName
 
 CriterionOperator = Literal[">=", "<=", ">", "<", "==", "!="]
 
@@ -46,7 +47,7 @@ class ProtocolInput(BaseModel):
 class ExperimentCreate(BaseModel):
     title: str = Field(min_length=3, max_length=300)
     objective: str = Field(min_length=10, max_length=2_000)
-    experiment_type: Literal["llm_stability", "dataset_classification"]
+    experiment_type: ExperimentTypeName
     protocol: ProtocolInput
     parameters: dict[str, Any]
     dataset_id: uuid.UUID | None = None

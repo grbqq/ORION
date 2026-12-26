@@ -253,6 +253,37 @@ export interface ResearchEventRead {
   created_at: ISODateString;
 }
 
+/**
+ * SSE `research_event` payload from `GET /research/{id}/events/stream`: the
+ * same fields as ResearchEventRead plus the research id. The REST timeline
+ * omits `research_id`.
+ */
+export interface ResearchStreamEvent extends ResearchEventRead {
+  research_id?: string;
+}
+
+export type WorkflowPhase = 'initial' | 'continue';
+
+export type WorkflowJobStatus = 'QUEUED' | 'RUNNING' | 'SUCCEEDED' | 'FAILED' | 'CANCELLED';
+
+/** Durable workflow job record from `GET /research/{id}/jobs` (WorkflowJobRead). */
+export interface WorkflowJobRead {
+  id: string;
+  research_id: string;
+  phase: WorkflowPhase;
+  status: WorkflowJobStatus;
+  attempts: number;
+  max_attempts: number;
+  available_at: ISODateString;
+  started_at: ISODateString | null;
+  completed_at: ISODateString | null;
+  lease_expires_at: ISODateString | null;
+  worker_id: string | null;
+  last_error: string | null;
+  created_at: ISODateString;
+  updated_at: ISODateString;
+}
+
 /* ------------------------------------------------------------------ */
 /* Literature, claims, evidence                                        */
 /* ------------------------------------------------------------------ */
@@ -371,6 +402,51 @@ export interface EvidenceRead {
 export interface ClaimDetail extends ClaimRead {
   citations: CitationRead[];
   evidence: EvidenceRead[];
+}
+
+/* ----------------------- Evidence verification 2.0 ---------------------- */
+
+export type SupportVerdict = 'SUPPORTS' | 'CONTRADICTS' | 'INCONCLUSIVE';
+
+export type SupportReviewStatus = 'PROPOSED' | 'ACCEPTED' | 'REJECTED' | 'SUPERSEDED';
+
+/** Source-level support assessment proposed by the evidence verifier, then human-reviewed. */
+export interface SupportAssessmentRead {
+  id: string;
+  research_id: string;
+  claim_id: string;
+  citation_id: string | null;
+  source_id: string | null;
+  agent_run_id: string | null;
+  verdict: SupportVerdict;
+  /** 0..1, or null when the verifier did not provide one. */
+  confidence: number | null;
+  rationale: string;
+  excerpt: string | null;
+  /** True only when the excerpt occurs verbatim in the supplied source text. */
+  excerpt_verified: boolean | null;
+  review_status: SupportReviewStatus;
+  verification_method: VerificationMethod;
+  provider: string | null;
+  model_id: string | null;
+  reviewer_id: string | null;
+  reviewed_at: ISODateString | null;
+  review_note: string | null;
+  created_at: ISODateString;
+  updated_at: ISODateString;
+}
+
+/** Response of POST /claims/{id}/evidence-verification (201). */
+export interface EvidenceVerificationResult {
+  claim_id: string;
+  agent_run_id: string;
+  summary: string;
+  assessments: SupportAssessmentRead[];
+}
+
+export interface SupportAssessmentReviewRequest {
+  decision: 'ACCEPT' | 'REJECT';
+  note?: string | null;
 }
 
 /* ------------------------------------------------------------------ */
@@ -698,6 +774,8 @@ export interface ProviderRead {
 export interface ProviderListResponse {
   items: ProviderRead[];
   deepseek_key_configured: boolean;
+  /** Server-side allowance for paid provider calls (ORION_ALLOW_PAID_PROVIDER_CALLS). */
+  paid_provider_calls_allowed: boolean;
 }
 
 /** Safe, non-secret provider settings accepted by `PUT /providers/default`. */

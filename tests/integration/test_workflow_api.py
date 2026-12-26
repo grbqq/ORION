@@ -153,6 +153,14 @@ def test_full_workflow_review_gate_execution_audit_and_report(
     assert claims["total"] >= 1
     assert claims["items"][0]["origin"] == "MODEL_GENERATED"
     assert claims["items"][0]["support_status"] in {"EVIDENCE_LINKED", "UNVERIFIED"}
+    assessments = client.get(
+        f"/api/v1/claims/{claims['items'][0]['id']}/support-assessments",
+        headers=auth_headers,
+    )
+    assert assessments.status_code == 200
+    assert assessments.json()["total"] >= 1
+    assert assessments.json()["items"][0]["review_status"] == "PROPOSED"
+    assert assessments.json()["items"][0]["verification_method"] == "MODEL_REVIEW"
     # Source existence alone does not mark a claim as supported.
     assert claims["items"][0]["support_status"] != ClaimSupportStatus.SUPPORTED_BY_EXPERIMENT.value
 
@@ -284,6 +292,10 @@ def test_full_workflow_review_gate_execution_audit_and_report(
     assert section_by_key["references"]["content_origin"] == "SOURCE_BASED"
     assert "Repeated-Choice Stability" in section_by_key["references"]["content_markdown"]
     assert "no full-text" in section_by_key["limitations"]["content_markdown"].lower()
+    assert (
+        "Semantic support assessments" in section_by_key["evidence_assessment"]["content_markdown"]
+    )
+    assert "advisory" in section_by_key["evidence_assessment"]["content_markdown"].lower()
     assert "mock provider" in section_by_key["limitations"]["content_markdown"].lower()
     assert section_by_key["statistical_analysis"]["content_markdown"].count("Limitations:") >= 3
 

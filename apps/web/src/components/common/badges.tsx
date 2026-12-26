@@ -29,6 +29,8 @@ import {
   runStatusMeta,
   sourceVerificationMeta,
   stageMeta,
+  supportReviewStatusMeta,
+  supportVerdictMeta,
   taskStatusMeta,
   variableRoleMeta,
   verificationMethodLabel,
@@ -54,6 +56,8 @@ import type {
   ResearchStage,
   ResearchStatus,
   SourceVerificationStatus,
+  SupportReviewStatus,
+  SupportVerdict,
   TaskStatus,
   VariableRole,
 } from '@/types/api';
@@ -96,6 +100,40 @@ export const ClaimTypeChip = ({ type }: { type: ClaimType | string }) => (
 export const ClaimSupportChip = ({ status }: { status: ClaimSupportStatus | string }) => (
   <StatusChip meta={claimSupportMeta(status)} />
 );
+
+/** Verdict of a source-level support assessment (advisory until reviewed). */
+export const SupportVerdictChip = ({ verdict }: { verdict: SupportVerdict | string }) => (
+  <StatusChip meta={supportVerdictMeta(verdict)} />
+);
+
+/**
+ * Review state of a support assessment. PROPOSED is a model proposal and is
+ * rendered with a dashed border so it can never be mistaken for a verified
+ * finding; ACCEPTED/REJECTED reflect a human review; SUPERSEDED is history.
+ */
+export function SupportReviewStatusChip({ status }: { status: SupportReviewStatus | string }) {
+  const meta = supportReviewStatusMeta(status);
+  const title =
+    status === 'PROPOSED'
+      ? 'Model proposal — advisory, not verified. Accept or reject it as a human reviewer.'
+      : status === 'ACCEPTED'
+        ? 'Accepted in human review. This does not automatically change the claim support status.'
+        : status === 'REJECTED'
+          ? 'Rejected in human review.'
+          : status === 'SUPERSEDED'
+            ? 'Superseded by a newer evidence-verification run.'
+            : undefined;
+  return (
+    <Badge
+      tone={meta.tone}
+      dot
+      title={title}
+      className={status === 'PROPOSED' ? 'border-dashed' : undefined}
+    >
+      {meta.label}
+    </Badge>
+  );
+}
 
 export const HypothesisStatusChip = ({ status }: { status: HypothesisStatus | string }) => (
   <StatusChip meta={hypothesisStatusMeta(status)} />

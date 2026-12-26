@@ -4,5 +4,5 @@ This package intentionally has no dependency on FastAPI, SQLAlchemy, HTTPX, or a
 other application package. The dependency direction is enforced by a contract test.
 """
 
-__version__ = "0.1.0"
+__version__ = "0.2.0"
 APP_NAME = "ORION"

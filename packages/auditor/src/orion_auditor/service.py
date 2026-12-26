@@ -30,6 +30,7 @@ from orion_core.schemas import Page
 from orion_core.time import utcnow
 from orion_evaluation.decision import decide_hypothesis
 from orion_evaluation.service import compute_metrics, ensure_metric_definitions
+from orion_experiments.registry import LLM_EXPERIMENT_TYPES
 from orion_infrastructure.database.events import record_research_event
 from orion_infrastructure.database.models import (
     AuditFinding,
@@ -642,7 +643,7 @@ def _run_checks(
             missing_fields.append("timestamps")
         if run.result is None:
             missing_fields.append("result")
-        if experiment is not None and experiment.experiment_type == "llm_stability":
+        if experiment is not None and experiment.experiment_type in LLM_EXPERIMENT_TYPES:
             if not run.provider or not run.model_id:
                 missing_fields.append("provider/model")
             if not run.prompt_template_versions:

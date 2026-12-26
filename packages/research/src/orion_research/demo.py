@@ -11,6 +11,7 @@ import re
 from typing import Any
 
 from orion_core.errors import ProviderError
+from orion_experiments.registry import LLM_EXPERIMENT_TYPES
 from orion_providers import GenerationRequest
 
 
@@ -309,7 +310,7 @@ def _report_writer(data: dict[str, Any]) -> dict[str, Any]:
 
 def demo_responder(request: GenerationRequest) -> dict[str, Any]:
     metadata = request.metadata
-    if metadata.get("experiment_type") == "llm_stability":
+    if metadata.get("experiment_type") in LLM_EXPERIMENT_TYPES:
         content = request.messages[-1].content if request.messages else ""
         match = re.search(r"Choices \(choose exactly one\):\s*(.+)", content, flags=re.DOTALL)
         choices = [item.strip() for item in match.group(1).split("|")] if match else []

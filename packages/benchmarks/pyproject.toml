@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "orion-benchmarks"
-version = "0.1.0"
+version = "0.2.0"
 description = "ORION repeatable benchmark harness, categories, cases, and scoring"
 requires-python = ">=3.12"
 license = "Apache-2.0"
@@ -25,6 +25,7 @@ dependencies = [
 
 [project.scripts]
 orion-benchmark = "orion_benchmarks.cli:main"
+orion-campaign = "orion_benchmarks.campaign_cli:main"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/orion_benchmarks"]

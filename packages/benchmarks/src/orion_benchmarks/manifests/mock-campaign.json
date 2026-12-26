@@ -1,0 +1,24 @@
+{
+  "manifest_version": "1.0",
+  "campaign_id": "orion-0.2.0-mock-campaign",
+  "name": "ORION 0.2.0 mock baseline campaign",
+  "description": "Repeatable offline baseline across deterministic mock profiles. It measures ORION's workflow mechanics, provider-profile handling, and guardrails; it is not a scientific quality evaluation of a real model.",
+  "cases": null,
+  "repetitions": 2,
+  "profiles": [
+    {
+      "id": "mock-stable",
+      "provider": "mock",
+      "model": "mock-stable-v1",
+      "behavior": "stable",
+      "description": "Stable valid responder: always selects the first offered choice in repeated-choice experiments."
+    },
+    {
+      "id": "mock-noisy",
+      "provider": "mock",
+      "model": "mock-noisy-v1",
+      "behavior": "noisy",
+      "description": "Valid but inconsistent responder: alternates offered choices by sample index, reducing pairwise agreement."
+    }
+  ]
+}

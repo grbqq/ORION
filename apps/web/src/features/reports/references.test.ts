@@ -93,6 +93,7 @@ describe('resolveEvidenceRef', () => {
     });
     expect(resolveEvidenceRef({ type: 'experiment', id: 'exp-1' }, index)).toMatchObject({
       label: 'Stability at temperature 0.7',
+      meta: 'LLM stability',
       statusLabel: 'Approved',
     });
     expect(resolveEvidenceRef({ type: 'audit', id: 'audit-1' }, index)).toMatchObject({

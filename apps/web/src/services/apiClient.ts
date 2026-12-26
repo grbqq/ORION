@@ -228,6 +228,28 @@ async function readSuccessBody<T>(response: Response): Promise<T> {
   }
 }
 
+export interface EventStreamOptions {
+  query?: Record<string, QueryValue>;
+  signal?: AbortSignal;
+}
+
+/**
+ * Open an authenticated streaming response (Server-Sent Events).
+ *
+ * EventSource cannot send an Authorization header, so the caller parses the
+ * response body itself. 401s go through the same global logout path as other
+ * requests; non-2xx responses throw a typed ApiError parsed from the JSON
+ * error envelope.
+ */
+export async function openEventStream(path: string, options: EventStreamOptions = {}): Promise<Response> {
+  return fetchRaw({
+    url: `${API_ROOT}${appendQuery(path, options.query)}`,
+    method: 'GET',
+    accept: 'text/event-stream',
+    signal: options.signal,
+  });
+}
+
 /** Perform a JSON request against `/api/v1`. */
 export async function apiRequest<T>(path: string, options: RequestOptions = {}): Promise<T> {
   const response = await fetchRaw({ ...options, url: `${API_ROOT}${appendQuery(path, options.query)}` });

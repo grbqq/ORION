@@ -32,7 +32,7 @@ from orion_research.schemas import (
     ResearchTaskRead,
     WorkflowJobRead,
 )
-from orion_research.streaming import research_event_stream
+from orion_research.streaming import research_event_stream, validate_event_cursor
 from orion_research.workflow import phase_for_stage
 
 router = APIRouter(tags=["research"])
@@ -173,6 +173,12 @@ def stream_research_events(
 ) -> StreamingResponse:
     # Validate scope and cursor before opening the streaming response.
     research_service.get_research(session, principal.workspace_id, research_id)
+    validate_event_cursor(
+        session,
+        workspace_id=principal.workspace_id,
+        research_id=research_id,
+        after_event_id=after,
+    )
     database = request.app.state.database
     stream = research_event_stream(
         database.session,

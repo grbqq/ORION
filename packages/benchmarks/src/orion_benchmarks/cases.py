@@ -641,10 +641,15 @@ def case_allowlist(env: BenchmarkEnvironment | None) -> list[CheckResult]:
         checks.append(_check("metric disallowed for experiment type is rejected", False))
     except DomainValidationError:
         checks.append(_check("metric disallowed for experiment type is rejected", True))
+    registered = set(EXPERIMENT_TYPE_CATALOGUE)
     checks.append(
         _check(
             "only registered experiment types are executable",
-            set(EXPERIMENT_TYPE_CATALOGUE) == {"llm_stability", "dataset_classification"},
+            # The original two types must remain, and every registered type must carry an
+            # allow-listed metric set so additions cannot bypass the execution allow-list.
+            {"llm_stability", "dataset_classification"} <= registered
+            and registered <= set(ALLOWED_CRITERIA_METRICS),
+            ",".join(sorted(registered)),
         )
     )
     try:

@@ -1,8 +1,10 @@
-"""Isolated, offline benchmark environment.
+"""Isolated benchmark environment with explicit mock and opt-in provider profiles.
 
 Each environment uses a temporary SQLite database and storage root, a deterministic
-offline literature client, and the explicit demo mock provider. No benchmark case
-reaches the network, runs generated code, or uses provider credentials.
+offline literature client, and the explicit demo mock provider. By default no
+benchmark case reaches the network, runs generated code, or uses provider credentials.
+A non-mock profile can only be used after the explicit campaign opt-in and configured
+credentials are present; it never falls back to the mock provider.
 """
 
 from __future__ import annotations
@@ -16,6 +18,14 @@ from typing import Any
 from fastapi.testclient import TestClient
 
 from orion_api.main import create_app
+from orion_benchmarks.profiles import (
+    MeteredProvider,
+    ProfileSpec,
+    UsageMeter,
+    assert_profile_allowed,
+    build_profile_provider,
+    mock_profile_response,
+)
 from orion_core.config import Settings
 from orion_core.domain.enums import ClaimOrigin
 from orion_infrastructure.database.base import Base
@@ -25,7 +35,7 @@ from orion_literature.clients.base import LiteratureClient
 from orion_literature.evidence import create_claim
 from orion_literature.models import Author, SearchPage, SourceMetadata
 from orion_literature.service import LiteratureService
-from orion_providers import GenerationRequest, MockProvider
+from orion_providers import GenerationRequest, MockProvider, ModelProvider
 from orion_research.auth import bootstrap_workspace
 from orion_research.demo import demo_responder
 
@@ -85,9 +95,20 @@ def benchmark_source(*, injection: bool = False) -> SourceMetadata:
 
 
 class BenchmarkEnvironment:
-    def __init__(self, *, injection: bool = False) -> None:
+    def __init__(
+        self,
+        *,
+        injection: bool = False,
+        provider_profile: ProfileSpec | None = None,
+        usage_meter: UsageMeter | None = None,
+        allow_paid_providers: bool = False,
+    ) -> None:
         self.tmp = TemporaryDirectory(prefix="orion-benchmark-")
         root = Path(self.tmp.name)
+        self.provider_profile = provider_profile
+        self.allow_paid_providers = allow_paid_providers
+        self.usage_meter = usage_meter if usage_meter is not None else UsageMeter()
+        self.stability_choices: list[str] = []
         self.settings = Settings(
             _env_file=None,
             environment="test",
@@ -100,6 +121,12 @@ class BenchmarkEnvironment:
             allowed_hosts=["testserver", "localhost", "127.0.0.1"],
             docs_enabled=False,
         )
+        if provider_profile is not None:
+            assert_profile_allowed(
+                provider_profile,
+                allow_paid_providers=allow_paid_providers,
+                settings=self.settings,
+            )
         setup = Database(self.settings.database_url)
         try:
             Base.metadata.create_all(setup.engine)
@@ -131,17 +158,32 @@ class BenchmarkEnvironment:
             cache=SearchCache(ttl_seconds=60.0),
         )
         self.app.state.literature_service = self.literature_service
-        self.stability_choices: list[str] = []
         self.app.state.provider_factory = self._make_provider
 
-    def _make_provider(self, session: Any, workspace_id: uuid.UUID) -> MockProvider:
-        return MockProvider(responder=self._responder)
+    def _make_provider(self, session: Any, workspace_id: uuid.UUID) -> ModelProvider:
+        if self.provider_profile is None:
+            provider: ModelProvider = MockProvider(responder=self._responder)
+        else:
+            assert_profile_allowed(
+                self.provider_profile,
+                allow_paid_providers=self.allow_paid_providers,
+                settings=self.settings,
+            )
+            provider = build_profile_provider(
+                self.provider_profile,
+                settings=self.settings,
+                responder=self._responder,
+            )
+        return MeteredProvider(provider, self.usage_meter)
 
     def _responder(self, request: GenerationRequest) -> dict[str, Any]:
-        if self.stability_choices and request.metadata.get("experiment_type") == "llm_stability":
-            raw_index = request.metadata.get("sample_index", 0)
-            index = raw_index if isinstance(raw_index, int) else 0
-            return {"choice": self.stability_choices[index % len(self.stability_choices)]}
+        if request.metadata.get("experiment_type") == "llm_stability":
+            if self.stability_choices:
+                raw_index = request.metadata.get("sample_index", 0)
+                index = raw_index if isinstance(raw_index, int) else 0
+                return {"choice": self.stability_choices[index % len(self.stability_choices)]}
+            if self.provider_profile is not None:
+                return mock_profile_response(self.provider_profile.behavior or "stable", request)
         return demo_responder(request)
 
     def close(self) -> None:

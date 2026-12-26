@@ -24,8 +24,11 @@ import type {
   ResearchStage,
   ResearchStatus,
   SourceVerificationStatus,
+  SupportReviewStatus,
+  SupportVerdict,
   TaskStatus,
   VariableRole,
+  WorkflowJobStatus,
 } from '@/types/api';
 
 export type Tone = 'neutral' | 'accent' | 'success' | 'warning' | 'danger' | 'info' | 'violet';
@@ -176,6 +179,24 @@ export const EVIDENCE_DIRECTION: Record<EvidenceDirection, StatusMeta> = {
   UNASSESSED: { label: 'Not assessed', tone: 'neutral' },
 };
 
+/* -------------------- Evidence support assessments ------------------ */
+
+export const SUPPORT_VERDICT: Record<SupportVerdict, StatusMeta> = {
+  SUPPORTS: { label: 'Supports', tone: 'success' },
+  CONTRADICTS: { label: 'Contradicts', tone: 'danger' },
+  INCONCLUSIVE: { label: 'Inconclusive', tone: 'warning' },
+};
+export const supportVerdictMeta = (value: SupportVerdict | string) => lookup(SUPPORT_VERDICT, value);
+
+export const SUPPORT_REVIEW_STATUS: Record<SupportReviewStatus, StatusMeta> = {
+  PROPOSED: { label: 'Proposed · advisory', tone: 'warning' },
+  ACCEPTED: { label: 'Accepted', tone: 'success' },
+  REJECTED: { label: 'Rejected', tone: 'danger' },
+  SUPERSEDED: { label: 'Superseded', tone: 'neutral' },
+};
+export const supportReviewStatusMeta = (value: SupportReviewStatus | string) =>
+  lookup(SUPPORT_REVIEW_STATUS, value);
+
 /* ---------------------------- Hypotheses ---------------------------- */
 
 export const HYPOTHESIS_STATUS: Record<HypothesisStatus, StatusMeta> = {
@@ -222,7 +243,9 @@ export const runStatusMeta = (value: ExperimentRunStatus | string) => lookup(RUN
 
 export const EXPERIMENT_TYPE_LABELS: Record<string, string> = {
   llm_stability: 'LLM stability',
+  llm_condition_replication: 'LLM condition replication',
   dataset_classification: 'Dataset classification',
+  dataset_classification_cv: 'Dataset classification (cross-validation)',
 };
 
 export function experimentTypeLabel(value: string | null | undefined): string {
@@ -331,6 +354,31 @@ export function knowledgeNodeMeta(type: string | null | undefined) {
       colorVar: 'var(--chart-6)',
     }
   );
+}
+
+/* ----------------------- Durable workflow jobs ---------------------- */
+
+export const JOB_STATUS: Record<WorkflowJobStatus, StatusMeta> = {
+  QUEUED: { label: 'Queued', tone: 'info' },
+  RUNNING: { label: 'Running', tone: 'accent', pulse: true },
+  SUCCEEDED: { label: 'Succeeded', tone: 'success' },
+  FAILED: { label: 'Failed', tone: 'danger' },
+  CANCELLED: { label: 'Cancelled', tone: 'neutral' },
+};
+export const jobStatusMeta = (value: WorkflowJobStatus | string) => lookup(JOB_STATUS, value);
+
+export function isActiveJobStatus(status: string | null | undefined): boolean {
+  return status === 'QUEUED' || status === 'RUNNING';
+}
+
+const WORKFLOW_PHASE_LABELS: Record<string, string> = {
+  initial: 'Initial workflow',
+  continue: 'Continue after review',
+};
+
+export function workflowPhaseLabel(value: string | null | undefined): string {
+  if (!value) return 'Workflow';
+  return WORKFLOW_PHASE_LABELS[value] ?? humanizeToken(value);
 }
 
 /* ---------------------------- Workflow ------------------------------ */

@@ -13,6 +13,7 @@ import time
 import uuid
 from collections.abc import AsyncIterator, Callable
 from datetime import datetime
+from typing import Any
 
 from sqlalchemy import and_, or_, select
 from sqlalchemy.orm import Session
@@ -49,12 +50,34 @@ def _sse_frame(event: ResearchEvent) -> str:
     return f"id: {event.id}\nevent: research_event\ndata: {data}\n\n"
 
 
-def _after_filter(cursor: tuple[datetime, uuid.UUID]):
+def _after_filter(cursor: tuple[datetime, uuid.UUID]) -> Any:
     created_at, event_id = cursor
     return or_(
         ResearchEvent.created_at > created_at,
         and_(ResearchEvent.created_at == created_at, ResearchEvent.id > event_id),
     )
+
+
+def validate_event_cursor(
+    session: Session,
+    *,
+    workspace_id: uuid.UUID,
+    research_id: uuid.UUID,
+    after_event_id: uuid.UUID | None,
+) -> None:
+    """Reject a cursor that does not belong to the research before the stream starts."""
+
+    if after_event_id is None:
+        return
+    event_id = session.scalar(
+        select(ResearchEvent.id).where(
+            ResearchEvent.id == after_event_id,
+            ResearchEvent.research_id == research_id,
+            ResearchEvent.workspace_id == workspace_id,
+        )
+    )
+    if event_id is None:
+        raise NotFoundError("The event cursor does not belong to this research.")
 
 
 async def research_event_stream(

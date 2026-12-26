@@ -46,6 +46,8 @@ from orion_core.time import utcnow
 from orion_evaluation.service import evaluate_run
 from orion_experiments.errors import ExperimentExecutionError
 from orion_experiments.registry import (
+    DATASET_EXPERIMENT_TYPES,
+    LLM_EXPERIMENT_TYPES,
     validate_criteria,
     validate_parameters,
 )
@@ -258,9 +260,9 @@ def create_experiment(
     criteria = validate_criteria(data.experiment_type, criteria_input)
 
     dataset_record: Dataset | None = None
-    if data.experiment_type == "dataset_classification":
+    if data.experiment_type in DATASET_EXPERIMENT_TYPES:
         if data.dataset_id is None:
-            raise DomainValidationError("dataset_classification requires a registered dataset_id.")
+            raise DomainValidationError(f"{data.experiment_type} requires a registered dataset_id.")
         dataset_record = _get_dataset(session, workspace_id, data.dataset_id)
         target_column = str(parameters.model_dump().get("target_column", ""))
         if target_column not in dataset_record.column_names:
@@ -273,7 +275,7 @@ def create_experiment(
             if missing:
                 raise DomainValidationError("One or more feature columns are not in the dataset.")
     elif data.dataset_id is not None:
-        raise DomainValidationError("llm_stability does not use a dataset.")
+        raise DomainValidationError(f"{data.experiment_type} does not use a dataset.")
 
     protocol = data.protocol.model_dump(mode="json")
     protocol["evaluation_criteria"] = criteria
@@ -532,8 +534,21 @@ def _store_artifact(
 def _predictions_csv(result: dict[str, Any]) -> bytes:
     y_true = result.get("y_true", [])
     y_pred = result.get("y_pred", [])
+    oof_predictions = result.get("oof_predictions")
     buffer = io.StringIO()
     writer = csv.writer(buffer)
+    if isinstance(oof_predictions, list) and oof_predictions and isinstance(y_true, list):
+        writer.writerow(["index", "seed", "y_true", "y_pred"])
+        for entry in oof_predictions:
+            if not isinstance(entry, dict):
+                continue
+            seed = entry.get("seed")
+            predictions = entry.get("y_pred")
+            if not isinstance(predictions, list):
+                continue
+            for index, (truth, prediction) in enumerate(zip(y_true, predictions, strict=False)):
+                writer.writerow([index, seed, truth, prediction])
+        return buffer.getvalue().encode("utf-8")
     writer.writerow(["index", "y_true", "y_pred"])
     for index, (truth, prediction) in enumerate(zip(y_true, y_pred, strict=False)):
         writer.writerow([index, truth, prediction])
@@ -601,12 +616,14 @@ async def run_experiment(
         )
     parameters = validate_parameters(experiment.experiment_type, configuration.parameters)
     dataset_record: Dataset | None = None
-    if experiment.experiment_type == "dataset_classification":
+    if experiment.experiment_type in DATASET_EXPERIMENT_TYPES:
         if experiment.dataset_id is None:
             raise ExperimentExecutionError("The experiment has no dataset.")
         dataset_record = _get_dataset(session, workspace_id, experiment.dataset_id)
-    elif experiment.experiment_type == "llm_stability" and provider is None:
-        raise ProviderConfigurationError("A model provider is required for llm_stability.")
+    elif experiment.experiment_type in LLM_EXPERIMENT_TYPES and provider is None:
+        raise ProviderConfigurationError(
+            f"A model provider is required for {experiment.experiment_type}."
+        )
 
     hypothesis = _get_hypothesis(session, workspace_id, experiment.hypothesis_id)
     if hypothesis.status not in {
@@ -646,6 +663,13 @@ async def run_experiment(
     seed: int | None = 0
     if experiment.experiment_type == "dataset_classification":
         seed = int(getattr(parameters, "seed", 42))
+    elif experiment.experiment_type == "dataset_classification_cv":
+        configured_seeds = getattr(parameters, "seeds", None)
+        seed = (
+            int(configured_seeds[0])
+            if isinstance(configured_seeds, list) and configured_seeds
+            else 42
+        )
     run = ExperimentRun(
         workspace_id=workspace_id,
         research_id=experiment.research_id,
@@ -742,7 +766,7 @@ async def run_experiment(
             data=logs_payload,
             suffix=".txt",
         )
-        if experiment.experiment_type == "dataset_classification":
+        if experiment.experiment_type in DATASET_EXPERIMENT_TYPES:
             _store_artifact(
                 session,
                 store,

@@ -66,7 +66,12 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: list[str] | None = None) -> int:
-    args = build_parser().parse_args(argv)
+    raw_args = list(sys.argv[1:] if argv is None else argv)
+    if raw_args and raw_args[0] == "campaign":
+        from orion_benchmarks.campaign_cli import main as campaign_main
+
+        return campaign_main(raw_args[1:] or ["--help"])
+    args = build_parser().parse_args(raw_args)
     try:
         report = run_suite(args.case)
     except ValueError as exc:

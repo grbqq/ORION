@@ -126,6 +126,8 @@ export function ProviderSettings() {
   const providersQuery = useProviders();
   const providers = providersQuery.data?.items ?? EMPTY_PROVIDERS;
   const deepseekConfigured = providersQuery.data?.deepseek_key_configured ?? false;
+  // Older API versions omit this flag; treat a missing flag as "not allowed".
+  const paidCallsAllowed = providersQuery.data?.paid_provider_calls_allowed === true;
   const defaultConfig = useMemo(
     () => providers.find((item) => item.is_default) ?? providers[0],
     [providers],
@@ -249,7 +251,7 @@ export function ProviderSettings() {
     updateMutation.mutate(payload);
   };
 
-  const selectedProviderConfigured = form.provider === 'mock' || deepseekConfigured;
+  const selectedProviderConfigured = form.provider === 'mock' || (deepseekConfigured && paidCallsAllowed);
   const selectedProviderLabel =
     PROVIDER_OPTIONS.find((option) => option.value === form.provider)?.label ?? humanizeToken(form.provider);
   const suggestions = MODEL_SUGGESTIONS[form.provider];
@@ -313,11 +315,41 @@ export function ProviderSettings() {
                 </p>
                 {!selectedProviderConfigured ? (
                   <p className="mt-1.5 text-xs font-medium leading-5 text-warning">
-                    DeepSeek is selected as the default, but the server reports no DeepSeek key.
-                    Workflow model calls will fail until the operator configures it — or choose the
+                    DeepSeek is selected as the default, but DeepSeek-backed calls are currently
+                    blocked on this server
+                    {!deepseekConfigured ? ' (no DeepSeek API key configured)' : ''}
+                    {!paidCallsAllowed ? ' (paid provider calls are disabled)' : ''}. Workflow model
+                    calls will fail until the operator changes these server settings — or choose the
                     mock provider.
                   </p>
                 ) : null}
+              </div>
+            </div>
+
+            {/* Paid provider calls allowance — server-side switch, boolean only */}
+            <div
+              className={cn(
+                'flex items-start gap-3 rounded-lg border px-3.5 py-3',
+                paidCallsAllowed
+                  ? 'border-success/30 bg-success-soft/50'
+                  : 'border-line bg-surface-subtle/60',
+              )}
+              role="status"
+            >
+              {paidCallsAllowed ? (
+                <CheckCircle2 aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-success" />
+              ) : (
+                <Info aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-accent" />
+              )}
+              <div className="min-w-0">
+                <p className="text-[13px] font-medium leading-5 text-ink">
+                  Paid provider calls: {paidCallsAllowed ? 'allowed' : 'disabled'}
+                </p>
+                <p className="mt-0.5 text-xs leading-5 text-ink-soft">
+                  {paidCallsAllowed
+                    ? 'The server operator has allowed paid model-provider calls. DeepSeek-backed stages can consume provider quota.'
+                    : 'Paid DeepSeek calls are disabled by default. DeepSeek-backed work fails until the server operator sets ORION_ALLOW_PAID_PROVIDER_CALLS=true after reviewing provider pricing and run limits. The mock provider stays available offline and is clearly labelled in runs.'}
+                </p>
               </div>
             </div>
 
@@ -398,7 +430,7 @@ export function ProviderSettings() {
                   onChange={(event) => handleProviderChange(event.target.value as ProviderId)}
                   required
                   error={errors.provider ?? serverErrors.provider}
-                  hint="DeepSeek calls the real API (requires a server-side key). Mock is offline and clearly labelled in runs."
+                  hint="DeepSeek calls the real API and needs both a server-side key and paid calls enabled (ORION_ALLOW_PAID_PROVIDER_CALLS=true). Mock is offline and clearly labelled in runs."
                 >
                   {PROVIDER_OPTIONS.map((option) => (
                     <option key={option.value} value={option.value}>

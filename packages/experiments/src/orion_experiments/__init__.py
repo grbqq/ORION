@@ -3,8 +3,12 @@
 from orion_experiments.errors import ExperimentExecutionError
 from orion_experiments.registry import (
     ALLOWED_CRITERIA_METRICS,
+    DATASET_EXPERIMENT_TYPES,
     EXPERIMENT_TYPE_CATALOGUE,
+    LLM_EXPERIMENT_TYPES,
+    DatasetClassificationCVParameters,
     DatasetClassificationParameters,
+    LLMConditionReplicationParameters,
     LLMStabilityParameters,
     validate_criteria,
     validate_parameters,
@@ -32,7 +36,10 @@ from orion_experiments.service import (
 
 __all__ = [
     "ALLOWED_CRITERIA_METRICS",
+    "DATASET_EXPERIMENT_TYPES",
     "EXPERIMENT_TYPE_CATALOGUE",
+    "LLM_EXPERIMENT_TYPES",
+    "DatasetClassificationCVParameters",
     "DatasetClassificationParameters",
     "DatasetRead",
     "ExperimentConfigurationRead",
@@ -40,6 +47,7 @@ __all__ = [
     "ExperimentExecutionError",
     "ExperimentRead",
     "ExperimentRunRead",
+    "LLMConditionReplicationParameters",
     "LLMStabilityParameters",
     "RunContext",
     "approve_experiment",

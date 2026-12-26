@@ -263,3 +263,48 @@ def test_stream_ends_after_terminal_state(stream_db) -> None:
             await gen.aclose()
 
     asyncio.run(consume())
+
+
+def test_stream_route_rejects_foreign_cursor_before_opening(
+    client,
+    auth_headers: dict[str, str],
+    bootstrap,
+) -> None:
+    import uuid as uuid_module
+
+    project = client.post(
+        "/api/v1/projects", headers=auth_headers, json={"title": "Stream route cursor"}
+    ).json()
+    research = client.post(
+        f"/api/v1/projects/{project['id']}/research",
+        headers=auth_headers,
+        json={"question": "Can a foreign cursor be rejected before the SSE response opens?"},
+    ).json()
+    other = client.post(
+        f"/api/v1/projects/{project['id']}/research",
+        headers=auth_headers,
+        json={"question": "This second research owns the foreign event."},
+    ).json()
+    from orion_infrastructure.database.events import record_research_event
+
+    session = client.app.state.database.session()
+    try:
+        foreign = record_research_event(
+            session,
+            research_id=uuid_module.UUID(other["id"]),
+            workspace_id=uuid_module.UUID(bootstrap.workspace_id),
+            event_type=EVENT_WORKFLOW_STAGE_STARTED,
+            stage=ResearchStage.PLANNING,
+            actor="test",
+            payload={"foreign": "event"},
+        )
+        session.commit()
+        foreign_id = foreign.id
+    finally:
+        session.close()
+    response = client.get(
+        f"/api/v1/research/{research['id']}/events/stream?after={foreign_id}",
+        headers=auth_headers,
+    )
+    assert response.status_code == 404
+    assert response.json()["error"]["code"] == "not_found"

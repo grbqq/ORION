@@ -35,8 +35,8 @@ class PromptDefinition:
         return hashlib.sha256(self.content.encode("utf-8")).hexdigest()
 
 
-def _prompt(name: str, role: AgentRole, body: str) -> PromptDefinition:
-    return PromptDefinition(name=name, version=1, role=role, content=f"{_COMMON}\n\n{body}")
+def _prompt(name: str, role: AgentRole, body: str, *, version: int = 1) -> PromptDefinition:
+    return PromptDefinition(name=name, version=version, role=role, content=f"{_COMMON}\n\n{body}")
 
 
 PLANNER = _prompt(
@@ -95,25 +95,51 @@ Design 1-2 controlled experiments for testable hypotheses. You may use ONLY thes
 registered experiment types and parameter shapes:
 
 1) llm_stability — repeated multiple-choice answer stability for a model.
-   parameters: {"question": string, "choices": [2-8 unique short strings],
-   "repetitions": integer 2-20, "temperature": number 0-1, "max_tokens": 32-512}
+   parameters: {"question": string (10-2000 chars), "choices": [2-8 unique short
+   strings], "repetitions": integer 2-20, "temperature": number 0-1,
+   "max_tokens": integer 32-512}.
    metrics allowed: valid_response_rate, pairwise_agreement, modal_choice_share.
    This measures stability, not correctness; the choice labels must be explicit.
 
-2) dataset_classification — seeded supervised benchmark on a registered dataset.
+2) llm_condition_replication — within-run replication of one multiple-choice question
+   across prompt-variant and temperature conditions.
+   parameters: {"question": string (10-2000 chars), "choices": [2-8 unique short
+   strings], "prompt_variants": [2-4 unique short framing instructions, each 5-300
+   chars], "temperatures": [1-3 unique numbers 0-1] (optional, default [0.0]),
+   "repetitions": integer 2-10 per condition, "max_tokens": integer 32-512}.
+   At most 60 total model calls per run (prompt_variants x temperatures x repetitions).
+   metrics allowed: valid_response_rate, within_condition_agreement,
+   between_condition_agreement, condition_majority_consensus.
+   This measures consistency within and across conditions, not correctness.
+
+3) dataset_classification — seeded supervised benchmark on a registered dataset.
    parameters: {"target_column": string, "feature_columns": [strings] (optional),
    "test_fraction": 0.1-0.5, "seed": integer, "max_iter": 100-5000,
-   "max_rows": 100-50000}
+   "max_rows": 100-20000}.
    You must supply dataset_key from the available datasets; if no dataset is available
    you cannot use this type. metrics allowed: accuracy, precision_macro, recall_macro,
-   f1_macro (test split only).
+   f1_macro (held-out test split only).
+
+4) dataset_classification_cv — repeated stratified k-fold cross-validation on a
+   registered dataset with multiple seeds and out-of-fold predictions.
+   parameters: {"target_column": string, "feature_columns": [strings] (optional),
+   "n_splits": integer 3-10, "seeds": [2-3 unique integers], "max_iter": integer
+   100-5000, "max_rows": integer 100-20000, "bootstrap_resamples": integer 100-1000,
+   "confidence_level": number 0.8-0.99}.
+   You must supply dataset_key from the available datasets; if no dataset is available
+   you cannot use this type. Every class needs at least n_splits rows. metrics allowed:
+   accuracy, precision_macro, recall_macro, f1_macro (mean across seeds of out-of-fold
+   predictions; per-fold metrics and bootstrap confidence intervals are recorded in
+   metric details).
 
 For each experiment provide a protocol with design, variables, controls, prespecified
 evaluation criteria (metric, operator, threshold between 0 and 1), and limitations.
 Do not invent datasets. Do not propose any other type or provide code. If no registered
 type is suitable for a hypothesis, leave it out and list its key in
 unsupported_hypotheses. Thresholds must be chosen before observing results and must
-not be tailored to expected outcomes.""",
+not be tailored to expected outcomes. Use criteria metrics only from the allowed list
+for the chosen experiment type.""",
+    version=2,
 )
 
 RESEARCH_ANALYST = _prompt(

@@ -14,6 +14,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from sqlalchemy import func, select
+from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from orion_agents import AgentLimits, AgentRuntime
@@ -59,7 +60,7 @@ from orion_core.time import utcnow
 from orion_evaluation.decision import decide_hypothesis
 from orion_evaluation.service import evaluate_run
 from orion_experiments import service as experiment_service
-from orion_experiments.registry import EXPERIMENT_TYPE_CATALOGUE
+from orion_experiments.registry import EXPERIMENT_TYPE_CATALOGUE, LLM_EXPERIMENT_TYPES
 from orion_experiments.schemas import ExperimentCreate, ProtocolInput
 from orion_hypotheses.schemas import HypothesisCreate, HypothesisVariableCreate
 from orion_hypotheses.service import create_hypothesis, transition_hypothesis
@@ -94,6 +95,11 @@ TASK_SPECS: tuple[tuple[str, ResearchStage, str], ...] = (
     ("planning", ResearchStage.PLANNING, "Create the research plan"),
     ("literature_search", ResearchStage.LITERATURE_SEARCH, "Search scholarly metadata"),
     ("literature_analysis", ResearchStage.LITERATURE_ANALYSIS, "Extract candidate claims"),
+    (
+        "evidence_verification",
+        ResearchStage.LITERATURE_ANALYSIS,
+        "Assess cited-source support for candidate claims",
+    ),
     ("hypotheses", ResearchStage.HYPOTHESES, "Generate falsifiable hypotheses"),
     ("experiment_design", ResearchStage.EXPERIMENT_DESIGN, "Design controlled experiments"),
     ("experiment_execution", ResearchStage.EXPERIMENT_EXECUTION, "Execute approved experiments"),
@@ -132,6 +138,15 @@ def phase_for_stage(stage: ResearchStage) -> str:
 def _truncate(value: str | None, limit: int) -> str:
     text = " ".join(str(value or "").split())
     return text if len(text) <= limit else text[: limit - 1].rstrip() + "…"
+
+
+def _safe_workflow_error(exc: Exception) -> str:
+    """Return a client-safe workflow error; never persist SQL/provider/stack detail."""
+
+    if isinstance(exc, SQLAlchemyError):
+        return "A database error interrupted the workflow; technical details were redacted."
+    message = exc.message if isinstance(exc, OrionError) else f"{type(exc).__name__}: {exc}"
+    return redact_text(message)[:1_000] or "workflow_failed"
 
 
 @dataclass
@@ -546,6 +561,64 @@ class WorkflowOrchestrator:
             )
         )
 
+    async def _evidence_verification(self) -> None:
+        task = self._start_task("evidence_verification", ResearchStage.LITERATURE_ANALYSIS)
+        if task is None:
+            return
+        from orion_infrastructure.database.models import Citation
+
+        claims = self._literature_claims()
+        eligible = [
+            claim
+            for claim in claims
+            if self.session.scalar(
+                select(Citation.id)
+                .where(
+                    Citation.workspace_id == self.workspace_id,
+                    Citation.claim_id == claim.id,
+                )
+                .limit(1)
+            )
+            is not None
+        ]
+        if not eligible:
+            self._finish_task(
+                "evidence_verification",
+                status=TaskStatus.SKIPPED,
+                result={"reason": "no_claims_with_citations", "claims_verified": 0},
+            )
+            return
+        if self.provider is None:
+            raise WorkflowError("A model provider is required for evidence verification.")
+        from orion_auditor.evidence_verification import verify_claim_support
+
+        verified = 0
+        assessment_count = 0
+        verdict_counts: dict[str, int] = {}
+        for claim in eligible:
+            result = await verify_claim_support(
+                self.session,
+                workspace_id=self.workspace_id,
+                claim_id=claim.id,
+                provider=self.provider,
+                actor=self.actor,
+            )
+            verified += 1
+            assessment_count += len(result.assessments)
+            for assessment in result.assessments:
+                key = assessment.verdict.value
+                verdict_counts[key] = verdict_counts.get(key, 0) + 1
+        self._finish_task(
+            "evidence_verification",
+            result={
+                "claims_verified": verified,
+                "assessments_created": assessment_count,
+                "verdicts": verdict_counts,
+                "advisory": True,
+                "note": "Model support proposals require human acceptance; claim.support_status is not rewritten.",
+            },
+        )
+
     async def _hypotheses(self) -> None:
         task = self._start_task("hypotheses", ResearchStage.HYPOTHESES)
         if task is None:
@@ -841,7 +914,9 @@ class WorkflowOrchestrator:
                 self.session,
                 workspace_id=self.workspace_id,
                 experiment_id=experiment.id,
-                provider=self.provider if experiment.experiment_type == "llm_stability" else None,
+                provider=self.provider
+                if experiment.experiment_type in LLM_EXPERIMENT_TYPES
+                else None,
                 store=self.store,
                 actor=self.actor,
             )
@@ -1330,6 +1405,7 @@ class WorkflowOrchestrator:
                     self._planning,
                     self._literature_search,
                     self._literature_analysis,
+                    self._evidence_verification,
                     self._hypotheses,
                     self._experiment_design,
                 ]
@@ -1408,7 +1484,7 @@ class WorkflowOrchestrator:
         )
         self.session.rollback()
         research = self._research()
-        safe = redact_text(str(exc))[:1_000] or "workflow_failed"
+        safe = _safe_workflow_error(exc)
         if research.status in {
             ResearchStatus.PLANNED,
             ResearchStatus.RUNNING,

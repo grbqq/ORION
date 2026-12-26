@@ -16,6 +16,7 @@ import { Pagination } from '@/components/common/Pagination';
 import { Select } from '@/components/ui/Select';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { Tabs, type TabItem } from '@/components/ui/Tabs';
+import { ClaimDetailDialog } from '@/features/claims/ClaimDetailDialog';
 import { SourceCard } from '@/features/literature/SourceCard';
 import { SourceDetailDialog } from '@/features/literature/SourceDetailDialog';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
@@ -196,6 +197,7 @@ function LiteratureExplorer({ researchId }: { researchId: string }) {
   const [pageSize, setPageSize] = useState(12);
   const [offset, setOffset] = useState(0);
   const [detailSourceId, setDetailSourceId] = useState<string | null>(null);
+  const [claimDetailId, setClaimDetailId] = useState<string | null>(null);
 
   const researchSourcesQuery = useResearchSources(
     researchId,
@@ -546,7 +548,21 @@ function LiteratureExplorer({ researchId }: { researchId: string }) {
         </CardContent>
       </Card>
 
-      <SourceDetailDialog sourceId={detailSourceId} onClose={() => setDetailSourceId(null)} />
+      <SourceDetailDialog
+        sourceId={detailSourceId}
+        onClose={() => setDetailSourceId(null)}
+        onOpenClaim={(claimId) => {
+          // Move from the source inspector to the claim inspector without
+          // stacking two source/claim dialogs.
+          setDetailSourceId(null);
+          setClaimDetailId(claimId);
+        }}
+      />
+      <ClaimDetailDialog
+        key={claimDetailId ?? 'closed'}
+        claimId={claimDetailId}
+        onClose={() => setClaimDetailId(null)}
+      />
     </div>
   );
 }

@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 
 import { ResearchStatusChip, StageChip } from '@/components/common/badges';
+import { LiveStatusChip } from '@/components/common/LiveStatusChip';
 import { FeatureUnavailable } from '@/components/common/FeatureUnavailable';
 import { Button, buttonClass } from '@/components/ui/Button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/Card';
@@ -14,11 +15,8 @@ import { useToast } from '@/hooks/useToast';
 import { cn } from '@/lib/cn';
 import { isEndpointUnavailable } from '@/lib/errors';
 import { formatDateTime, formatRelativeTime, pluralize } from '@/lib/format';
-import {
-  researchActionFlags,
-  researchPollInterval,
-  type ResearchAction,
-} from '@/lib/status';
+import type { LiveFeedSummary } from '@/lib/liveStream';
+import { researchActionFlags, type ResearchAction } from '@/lib/status';
 import { sendResearchAction } from '@/services/endpoints';
 import { qk } from '@/services/queryKeys';
 import type { ResearchRead } from '@/types/api';
@@ -29,6 +27,29 @@ interface WorkflowStatusCardProps {
   proposedExperimentCount: number | null;
   /** True once the experiments query resolved successfully. */
   experimentsKnown: boolean;
+  /** State of the live SSE feed for this research (used for visible connection state). */
+  feed: LiveFeedSummary;
+}
+
+function feedNoteFor(feed: LiveFeedSummary): string | null {
+  switch (feed.status) {
+    case 'connecting':
+      return 'Opening the live event stream…';
+    case 'live':
+      return feed.lastEventAt
+        ? `Live stream connected — last event ${formatRelativeTime(feed.lastEventAt)}. Progress events update this workspace immediately; polling stays on as a fallback.`
+        : 'Live stream connected — waiting for the next event. Progress events update this workspace immediately; polling stays on as a fallback.';
+    case 'reconnecting':
+      return `Live stream dropped — reconnecting (attempt ${feed.attempts || 1}). Polling keeps this workspace current meanwhile.`;
+    case 'fallback':
+      return feed.retrying
+        ? `Live stream unavailable — using polling fallback while retrying${feed.attempts ? ` (attempt ${feed.attempts})` : ''}.`
+        : 'Live stream unavailable — using polling fallback.';
+    case 'ended':
+      return 'Live stream closed: the research reached a terminal state.';
+    default:
+      return null;
+  }
 }
 
 const ACTION_LABELS: Record<ResearchAction, string> = {
@@ -152,7 +173,12 @@ function narrativeFor(research: ResearchRead): string {
  * - While REVIEWING with proposed experiments, Continue is disabled client-side
  *   with an explanation (the backend enforces the same rule).
  */
-export function WorkflowStatusCard({ research, proposedExperimentCount, experimentsKnown }: WorkflowStatusCardProps) {
+export function WorkflowStatusCard({
+  research,
+  proposedExperimentCount,
+  experimentsKnown,
+  feed,
+}: WorkflowStatusCardProps) {
   const queryClient = useQueryClient();
   const toast = useToast();
   const [confirmAction, setConfirmAction] = useState<ResearchAction | null>(null);
@@ -160,7 +186,7 @@ export function WorkflowStatusCard({ research, proposedExperimentCount, experime
   const [actionError, setActionError] = useState<unknown>(null);
 
   const flags = researchActionFlags(research.status);
-  const live = researchPollInterval(research) !== false;
+  const feedNote = feedNoteFor(feed);
 
   const mutation = useMutation({
     mutationFn: (action: ResearchAction) => sendResearchAction(research.id, action),
@@ -216,14 +242,13 @@ export function WorkflowStatusCard({ research, proposedExperimentCount, experime
               ) : null}
             </p>
           </div>
-          {live ? (
-            <span
-              className="inline-flex shrink-0 items-center gap-1.5 rounded-md border border-accent/25 bg-accent-soft px-2 py-1 text-[10.5px] font-medium text-accent"
-              title="This page polls the API while the workflow is live."
-            >
-              <span aria-hidden="true" className="h-1.5 w-1.5 animate-pulse rounded-full bg-current" />
-              Live
-            </span>
+          {feed.status !== 'idle' ? (
+            <LiveStatusChip
+              status={feed.status}
+              attempts={feed.attempts}
+              retrying={feed.retrying}
+              lastEventAt={feed.lastEventAt}
+            />
           ) : null}
         </CardHeader>
 
@@ -234,6 +259,25 @@ export function WorkflowStatusCard({ research, proposedExperimentCount, experime
           </div>
 
           <p className="text-[13px] leading-6 text-ink-soft">{narrativeFor(research)}</p>
+
+          {feedNote ? (
+            <p className="flex items-start gap-2 text-[11.5px] leading-5 text-muted">
+              <span
+                aria-hidden="true"
+                className={cn(
+                  'mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full',
+                  feed.status === 'live'
+                    ? 'bg-success'
+                    : feed.status === 'reconnecting' || feed.status === 'fallback'
+                      ? 'bg-warning'
+                      : 'bg-line-strong',
+                  (feed.status === 'live' || feed.status === 'connecting' || feed.status === 'reconnecting') &&
+                    'animate-pulse',
+                )}
+              />
+              <span>{feedNote}</span>
+            </p>
+          ) : null}
 
           {research.pause_requested && research.status !== 'PAUSED' ? (
             <p className="rounded-lg border border-warning/30 bg-warning-soft/60 px-3 py-2.5 text-[12.5px] leading-5 text-ink-soft">

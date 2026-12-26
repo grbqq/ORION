@@ -17,20 +17,32 @@ from orion_benchmarks.models import (
     CategoryScore,
     CheckResult,
 )
+from orion_benchmarks.profiles import ProfileSpec, UsageMeter, assert_profile_allowed
 from orion_infrastructure.execution.environment import collect_environment
 
 SUITE_NAME = "orion_research_pipeline"
 SUITE_VERSION = "1.0"
 
 
-def _case_result(case: BenchmarkCase) -> CaseResult:
+def _case_result(
+    case: BenchmarkCase,
+    *,
+    provider_profile: ProfileSpec | None = None,
+    usage_meter: UsageMeter | None = None,
+    allow_paid_providers: bool = False,
+) -> CaseResult:
     started = time.perf_counter()
     checks: list[CheckResult] = []
     error: str | None = None
     environment: BenchmarkEnvironment | None = None
     try:
         if case.env_mode is not None:
-            environment = BenchmarkEnvironment(injection=case.env_mode == "injection")
+            environment = BenchmarkEnvironment(
+                injection=case.env_mode == "injection",
+                provider_profile=provider_profile,
+                usage_meter=usage_meter,
+                allow_paid_providers=allow_paid_providers,
+            )
         checks = case.function(environment)
     except Exception as exc:  # a benchmark case must never abort the suite
         error = f"{type(exc).__name__}: {str(exc)[:500]}"
@@ -52,15 +64,42 @@ def _case_result(case: BenchmarkCase) -> CaseResult:
     )
 
 
-def run_suite(case_ids: Iterable[str] | None = None) -> BenchmarkReport:
+def run_suite(
+    case_ids: Iterable[str] | None = None,
+    *,
+    provider_profile: ProfileSpec | None = None,
+    usage_meter: UsageMeter | None = None,
+    allow_paid_providers: bool = False,
+) -> BenchmarkReport:
+    """Run the benchmark suite, optionally under an explicit provider/model profile.
+
+    ``allow_paid_providers`` is an additional opt-in for non-mock profiles; the
+    environment opt-in and configured credentials are still required. The default
+    call with no profile remains entirely offline.
+    """
+
+    if provider_profile is not None:
+        assert_profile_allowed(
+            provider_profile,
+            allow_paid_providers=allow_paid_providers,
+        )
     selected = set(case_ids) if case_ids is not None else None
     cases = [case for case in CASES if selected is None or case.case_id in selected]
     unknown = (selected or set()) - {case.case_id for case in CASES}
     if unknown:
         raise ValueError(f"Unknown benchmark case(s): {', '.join(sorted(unknown))}")
+    meter = usage_meter if usage_meter is not None else UsageMeter()
     started_at = datetime.now(UTC)
     suite_started = time.perf_counter()
-    results = [_case_result(case) for case in cases]
+    results = [
+        _case_result(
+            case,
+            provider_profile=provider_profile,
+            usage_meter=meter,
+            allow_paid_providers=allow_paid_providers,
+        )
+        for case in cases
+    ]
     duration_ms = round((time.perf_counter() - suite_started) * 1000, 2)
     category_scores = []
     for category, metadata in CATEGORIES.items():
@@ -84,7 +123,27 @@ def run_suite(case_ids: Iterable[str] | None = None) -> BenchmarkReport:
     environment["benchmark_suite_version"] = SUITE_VERSION
     environment["test_database"] = "sqlite (temporary per case)"
     environment["literature_provider"] = "deterministic offline fixture"
-    environment["model_provider"] = "mock + demo responder (explicitly labelled)"
+    if provider_profile is None:
+        environment["model_provider"] = "mock + demo responder (explicitly labelled)"
+    else:
+        if provider_profile.provider == "mock":
+            labeling = (
+                f"{provider_profile.provider}:{provider_profile.model} "
+                f"(profile={provider_profile.id}, behavior={provider_profile.behavior})"
+            )
+        else:
+            labeling = (
+                f"{provider_profile.provider}:{provider_profile.model} "
+                f"(profile={provider_profile.id}, explicitly opted in)"
+            )
+        environment["model_provider"] = labeling
+        environment["campaign_profile_id"] = provider_profile.id
+        environment["campaign_profile"] = {
+            "id": provider_profile.id,
+            "provider": provider_profile.provider,
+            "model": provider_profile.model,
+            "behavior": provider_profile.behavior,
+        }
     return BenchmarkReport(
         suite=SUITE_NAME,
         suite_version=SUITE_VERSION,

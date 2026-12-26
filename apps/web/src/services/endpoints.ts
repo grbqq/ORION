@@ -31,6 +31,9 @@ import type {
   ReportExportFormat,
   ReportRead,
   ResearchCreate,
+  SupportAssessmentRead,
+  SupportAssessmentReviewRequest,
+  EvidenceVerificationResult,
   ResearchEventRead,
   ResearchRead,
   ResearchTaskRead,
@@ -39,9 +42,10 @@ import type {
   SourceSearchRequest,
   SourceSearchResponse,
   WorkspaceRead,
+  WorkflowJobRead,
 } from '@/types/api';
 
-import { apiDownload, apiRequest, fetchHealth } from './apiClient';
+import { apiDownload, apiRequest, fetchHealth, openEventStream } from './apiClient';
 import type { BlobDownload } from './apiClient';
 
 type SignalOption = { signal?: AbortSignal };
@@ -152,6 +156,36 @@ export function getResearchEvents(
   });
 }
 
+/**
+ * Open the authenticated SSE stream of new research events.
+ *
+ * `after` is the last received event id; omit it to start at the current tail.
+ * EventSource cannot attach a bearer token, so this returns a fetch Response
+ * whose body the caller reads incrementally.
+ */
+export function streamResearchEvents(
+  researchId: string,
+  after?: string | null,
+  signal?: AbortSignal,
+): Promise<Response> {
+  return openEventStream(`/research/${enc(researchId)}/events/stream`, {
+    query: { after: after ?? undefined },
+    signal,
+  });
+}
+
+/** Durable workflow jobs for a research (`GET /research/{id}/jobs`). */
+export function listResearchJobs(
+  researchId: string,
+  params: ListOptions = {},
+  options?: SignalOption,
+): Promise<Page<WorkflowJobRead>> {
+  return apiRequest<Page<WorkflowJobRead>>(`/research/${enc(researchId)}/jobs`, {
+    query: { limit: params.limit, offset: params.offset },
+    ...options,
+  });
+}
+
 /* ------------------------------ Literature ------------------------------ */
 
 export function searchSources(
@@ -212,6 +246,44 @@ export function listClaims(
 
 export function getClaim(claimId: string, options?: SignalOption): Promise<ClaimDetail> {
   return apiRequest<ClaimDetail>(`/claims/${enc(claimId)}`, options);
+}
+
+/** Support assessments for a claim (Evidence Verification 2.0). */
+export function listSupportAssessments(
+  claimId: string,
+  params: { includeSuperseded?: boolean; limit?: number; offset?: number } = {},
+  options?: SignalOption,
+): Promise<Page<SupportAssessmentRead>> {
+  return apiRequest<Page<SupportAssessmentRead>>(`/claims/${enc(claimId)}/support-assessments`, {
+    query: {
+      include_superseded: params.includeSuperseded ?? false,
+      limit: params.limit,
+      offset: params.offset,
+    },
+    ...options,
+  });
+}
+
+/**
+ * Ask the EVIDENCE_VERIFIER agent to assess source support for a claim. This
+ * can take a while (one model call per cited source) and stores PROPOSED,
+ * advisory assessments; it never changes the claim's support status.
+ */
+export function verifyClaimEvidence(claimId: string): Promise<EvidenceVerificationResult> {
+  return apiRequest<EvidenceVerificationResult>(`/claims/${enc(claimId)}/evidence-verification`, {
+    method: 'POST',
+  });
+}
+
+/** Record a human ACCEPT/REJECT decision on a PROPOSED support assessment. */
+export function reviewSupportAssessment(
+  assessmentId: string,
+  payload: SupportAssessmentReviewRequest,
+): Promise<SupportAssessmentRead> {
+  return apiRequest<SupportAssessmentRead>(
+    `/support-assessments/${enc(assessmentId)}/review`,
+    { method: 'POST', body: payload },
+  );
 }
 
 /* ------------------------------ Hypotheses ------------------------------ */

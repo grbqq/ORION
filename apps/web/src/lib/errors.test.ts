@@ -176,3 +176,57 @@ describe('formatApiError', () => {
     expect(formatted.technical).toContain('cannot read');
   });
 });
+
+describe('domain and provider errors', () => {
+  it('shows the server message for a 422 domain error without field list', () => {
+    const formatted = formatApiError(
+      new ApiError({
+        status: 422,
+        code: 'claim_has_no_citations',
+        message: 'The claim has no citations to assess.',
+      }),
+    );
+    expect(formatted.title).toBe('Request could not be processed');
+    expect(formatted.message).toBe('The claim has no citations to assess.');
+    expect(formatted.fieldErrors).toEqual([]);
+  });
+
+  it('maps provider configuration failures to actionable guidance and no retry', () => {
+    const formatted = formatApiError(
+      new ApiError({
+        status: 503,
+        code: 'provider_not_configured',
+        message:
+          'Paid model-provider calls are disabled. Set ORION_ALLOW_PAID_PROVIDER_CALLS=true only after reviewing provider pricing and run limits.',
+      }),
+    );
+    expect(formatted.title).toBe('Model provider not configured');
+    expect(formatted.message).toContain('ORION_ALLOW_PAID_PROVIDER_CALLS');
+    expect(formatted.hint).toContain('mock provider');
+    expect(formatted.retryable).toBe(false);
+  });
+
+  it('treats provider rate limits as retryable', () => {
+    const formatted = formatApiError(
+      new ApiError({
+        status: 503,
+        code: 'provider_rate_limited',
+        message: 'The model provider rate limit was exceeded.',
+      }),
+    );
+    expect(formatted.title).toBe('Provider rate limited');
+    expect(formatted.retryable).toBe(true);
+  });
+
+  it('maps already-reviewed assessment conflicts to guidance', () => {
+    const formatted = formatApiError(
+      new ApiError({
+        status: 409,
+        code: 'assessment_not_reviewable',
+        message: 'Only PROPOSED assessments can be reviewed.',
+      }),
+    );
+    expect(formatted.title).toBe('Action blocked');
+    expect(formatted.message).toContain('already reviewed or superseded');
+  });
+});

@@ -29,6 +29,11 @@ import { PageHeader } from '@/components/ui/PageHeader';
 import { Skeleton, SkeletonText } from '@/components/ui/Skeleton';
 import { Textarea } from '@/components/ui/Textarea';
 import { RunDetailDialog } from '@/features/experiments/RunDetailDialog';
+import {
+  ArtifactRow,
+  LogArtifactBlock,
+  isLogArtifact,
+} from '@/features/experiments/RunArtifacts';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import { useMediaQuery } from '@/hooks/useMediaQuery';
 import {
@@ -239,7 +244,13 @@ function ExperimentCenter({ researchId }: { researchId: string }) {
   const currentActionError =
     actionError && actionError.experimentId === selectedIdForPending ? actionError.error : null;
 
-  const runs = runsQuery.data?.items ?? [];
+  const runs = useMemo(() => runsQuery.data?.items ?? [], [runsQuery.data]);
+  const artifactsByRun = useMemo(
+    () => runs.flatMap((run) => run.artifacts.map((artifact) => ({ run, artifact }))),
+    [runs],
+  );
+  const logArtifactsByRun = artifactsByRun.filter(({ artifact }) => isLogArtifact(artifact));
+  const otherArtifactsByRun = artifactsByRun.filter(({ artifact }) => !isLogArtifact(artifact));
 
   const selectedHypothesis = selectedExperiment
     ? hypothesisById.get(selectedExperiment.hypothesis_id)
@@ -797,6 +808,56 @@ function ExperimentCenter({ researchId }: { researchId: string }) {
                           Showing the {runs.length} most recent runs of {runsQuery.data.total}.
                         </p>
                       ) : null}
+
+                      {artifactsByRun.length > 0 ? (
+                        <details className="group mt-3 rounded-lg border border-line bg-surface-subtle/40">
+                          <summary className="flex cursor-pointer list-none flex-wrap items-center gap-2 rounded-lg px-3.5 py-3 text-[13px] font-medium text-ink transition-colors hover:text-accent [&::-webkit-details-marker]:hidden">
+                            <span
+                              aria-hidden="true"
+                              className="text-[10px] text-muted transition-transform group-open:rotate-90"
+                            >
+                              ▶
+                            </span>
+                            Logs &amp; artifacts across runs
+                            <span className="meta-mono">{artifactsByRun.length}</span>
+                            <span className="ml-auto text-[11px] font-normal text-muted">
+                              Read logs inline or download
+                            </span>
+                          </summary>
+                          <div className="space-y-4 border-t border-line p-3.5">
+                            {logArtifactsByRun.length > 0 ? (
+                              <div>
+                                <h4 className="eyebrow mb-2">Logs</h4>
+                                <ul className="space-y-2">
+                                  {logArtifactsByRun.map(({ run, artifact }) => (
+                                    <li key={artifact.id}>
+                                      <LogArtifactBlock
+                                        artifact={artifact}
+                                        contextLabel={`Run #${run.run_number}`}
+                                      />
+                                    </li>
+                                  ))}
+                                </ul>
+                              </div>
+                            ) : null}
+                            {otherArtifactsByRun.length > 0 ? (
+                              <div>
+                                <h4 className="eyebrow mb-2">Other artifacts</h4>
+                                <ul className="space-y-2">
+                                  {otherArtifactsByRun.map(({ run, artifact }) => (
+                                    <li key={artifact.id}>
+                                      <ArtifactRow
+                                        artifact={artifact}
+                                        contextLabel={`Run #${run.run_number}`}
+                                      />
+                                    </li>
+                                  ))}
+                                </ul>
+                              </div>
+                            ) : null}
+                          </div>
+                        </details>
+                      ) : null}
                     </>
                   )}
                 </section>
@@ -920,6 +981,7 @@ function RunCard({ run, onOpen }: { run: ExperimentRunRead; onOpen: () => void }
         ) : null}
         <span>
           {run.artifacts.length} {pluralize(run.artifacts.length, 'artifact')}
+          {run.artifacts.some(isLogArtifact) ? ' · log available' : ''}
         </span>
       </div>
       {run.error ? (

@@ -16,10 +16,15 @@ from orion_core.domain.enums import (
 )
 from orion_core.errors import DomainValidationError, NotFoundError
 from orion_core.time import utcnow
-from orion_evaluation.definitions import BUILTIN_DEFINITIONS
+from orion_evaluation.definitions import BUILTIN_DEFINITIONS, DEFINITIONS_BY_NAME
 from orion_evaluation.metrics import (
+    BOOTSTRAP_SEED,
+    DEFAULT_BOOTSTRAP_RESAMPLES,
+    DEFAULT_CONFIDENCE_LEVEL,
     MetricValue,
     classification_metrics,
+    condition_metrics,
+    cross_validation_metrics,
     stability_metrics,
 )
 from orion_evaluation.schemas import MetricResultRead, RunMetricsResponse
@@ -33,13 +38,12 @@ from orion_infrastructure.database.models import (
 
 def ensure_metric_definitions(session: Session) -> dict[str, MetricDefinition]:
     existing = {
-        definition.name: definition
-        for definition in session.scalars(
-            select(MetricDefinition).where(MetricDefinition.version == 1)
-        )
+        (definition.name, definition.version): definition
+        for definition in session.scalars(select(MetricDefinition))
     }
     for spec in BUILTIN_DEFINITIONS:
-        if spec.name in existing:
+        key = (spec.name, spec.version)
+        if key in existing:
             continue
         definition = MetricDefinition(
             name=spec.name,
@@ -52,9 +56,9 @@ def ensure_metric_definitions(session: Session) -> dict[str, MetricDefinition]:
             higher_is_better=spec.higher_is_better,
         )
         session.add(definition)
-        existing[spec.name] = definition
+        existing[key] = definition
     session.flush()
-    return existing
+    return {name: existing[(name, spec.version)] for name, spec in DEFINITIONS_BY_NAME.items()}
 
 
 def compute_metrics(experiment_type: str, result: dict[str, Any]) -> dict[str, MetricValue]:
@@ -63,12 +67,60 @@ def compute_metrics(experiment_type: str, result: dict[str, Any]) -> dict[str, M
         if not isinstance(samples, list):
             raise DomainValidationError("The run result contains no stability samples.")
         return stability_metrics(samples)
+    if experiment_type == "llm_condition_replication":
+        samples = result.get("samples")
+        if not isinstance(samples, list):
+            raise DomainValidationError("The run result contains no condition-replication samples.")
+        return condition_metrics(samples)
     if experiment_type == "dataset_classification":
         y_true = result.get("y_true")
         y_pred = result.get("y_pred")
         if not isinstance(y_true, list) or not isinstance(y_pred, list):
             raise DomainValidationError("The run result contains no predictions.")
         return classification_metrics(y_true, y_pred)
+    if experiment_type == "dataset_classification_cv":
+        y_true = result.get("y_true")
+        oof_predictions = result.get("oof_predictions")
+        if not isinstance(y_true, list) or not y_true:
+            raise DomainValidationError("The run result contains no cross-validation ground truth.")
+        if not isinstance(oof_predictions, list) or not oof_predictions:
+            raise DomainValidationError("The run result contains no out-of-fold predictions.")
+        fold_metrics = result.get("fold_metrics")
+        raw_resamples = result.get("bootstrap_resamples")
+        raw_confidence = result.get("confidence_level")
+        raw_seed = result.get("bootstrap_seed")
+        bootstrap_resamples = (
+            raw_resamples
+            if isinstance(raw_resamples, int)
+            and not isinstance(raw_resamples, bool)
+            and raw_resamples > 0
+            else DEFAULT_BOOTSTRAP_RESAMPLES
+        )
+        confidence_level = (
+            float(raw_confidence)
+            if isinstance(raw_confidence, (int, float))
+            and not isinstance(raw_confidence, bool)
+            and 0.0 < float(raw_confidence) < 1.0
+            else DEFAULT_CONFIDENCE_LEVEL
+        )
+        bootstrap_seed = (
+            raw_seed
+            if isinstance(raw_seed, int) and not isinstance(raw_seed, bool) and raw_seed >= 0
+            else BOOTSTRAP_SEED
+        )
+        try:
+            return cross_validation_metrics(
+                y_true,
+                oof_predictions,
+                fold_metrics if isinstance(fold_metrics, list) else None,
+                bootstrap_resamples=bootstrap_resamples,
+                confidence_level=confidence_level,
+                bootstrap_seed=bootstrap_seed,
+            )
+        except (KeyError, TypeError, ValueError) as exc:
+            raise DomainValidationError(
+                "The run result contains invalid cross-validation predictions."
+            ) from exc
     raise DomainValidationError(f"No metric calculation is registered for '{experiment_type}'.")
 
 

@@ -1,4 +1,4 @@
-import { BookOpen, Info } from 'lucide-react';
+import { ArrowRight, BookOpen, Info } from 'lucide-react';
 
 import {
   CitationVerificationChip,
@@ -19,6 +19,7 @@ import {
   formatDate,
   formatDateTime,
   humanizeToken,
+  truncate,
 } from '@/lib/format';
 import { safeExternalUrl } from '@/lib/url';
 import { doiUrl } from '@/lib/url';
@@ -27,6 +28,8 @@ import type { SourceDetail } from '@/types/api';
 interface SourceDetailDialogProps {
   sourceId: string | null;
   onClose: () => void;
+  /** Open the claim inspector for a citing claim (Evidence Verification 2.0). */
+  onOpenClaim?: (claimId: string) => void;
 }
 
 const VERIFICATION_NOTES: Record<string, string> = {
@@ -41,7 +44,7 @@ const VERIFICATION_NOTES: Record<string, string> = {
  * Source metadata, verification state, provider provenance, and the claims
  * that cite it. Citation verification is shown separately from claim support.
  */
-export function SourceDetailDialog({ sourceId, onClose }: SourceDetailDialogProps) {
+export function SourceDetailDialog({ sourceId, onClose, onOpenClaim }: SourceDetailDialogProps) {
   const query = useSource(sourceId, Boolean(sourceId));
   const source = query.data;
 
@@ -80,7 +83,7 @@ export function SourceDetailDialog({ sourceId, onClose }: SourceDetailDialogProp
       ) : query.isError ? (
         <ErrorState error={query.error} onRetry={() => void query.refetch()} />
       ) : source ? (
-        <SourceDetailBody source={source} />
+        <SourceDetailBody source={source} onOpenClaim={onOpenClaim} />
       ) : (
         <p className="text-sm text-muted">Select a source to see its metadata.</p>
       )}
@@ -88,7 +91,13 @@ export function SourceDetailDialog({ sourceId, onClose }: SourceDetailDialogProp
   );
 }
 
-function SourceDetailBody({ source }: { source: SourceDetail }) {
+function SourceDetailBody({
+  source,
+  onOpenClaim,
+}: {
+  source: SourceDetail;
+  onOpenClaim?: (claimId: string) => void;
+}) {
   const pdfUrl = safeExternalUrl(source.pdf_url);
   const landingUrl = safeExternalUrl(source.url);
 
@@ -199,6 +208,19 @@ function SourceDetailBody({ source }: { source: SourceDetail }) {
                     </dd>
                   </div>
                 </dl>
+                {onOpenClaim ? (
+                  <div className="mt-2.5">
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      rightIcon={<ArrowRight />}
+                      onClick={() => onOpenClaim(citation.claim_id)}
+                      aria-label={`Inspect claim and support evidence: ${truncate(citation.claim_statement, 80)}`}
+                    >
+                      Inspect claim &amp; evidence
+                    </Button>
+                  </div>
+                ) : null}
               </li>
             ))}
           </ul>

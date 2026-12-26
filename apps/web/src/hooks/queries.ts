@@ -17,7 +17,8 @@ import {
 } from '@tanstack/react-query';
 import { useMemo } from 'react';
 
-import { researchPollInterval } from '@/lib/status';
+import { liveInvalidationScopes, type LiveInvalidationScopes } from '@/lib/liveStream';
+import { isActiveJobStatus, researchPollInterval } from '@/lib/status';
 import {
   getClaim,
   getExperiment,
@@ -42,6 +43,8 @@ import {
   listHypotheses,
   listHypothesisExperiments,
   listProjectResearch,
+  listResearchJobs,
+  listSupportAssessments,
   listProjects,
   listReports,
   listResearchSources,
@@ -69,6 +72,8 @@ import type {
   ResearchTaskRead,
   SourceDetail,
   SourceRead,
+  SupportAssessmentRead,
+  WorkflowJobRead,
   WorkspaceRead,
 } from '@/types/api';
 
@@ -284,6 +289,27 @@ export function useResearchEvents(
   });
 }
 
+/**
+ * Durable workflow jobs for a research. Polls every 2 s while any job is
+ * QUEUED or RUNNING and stops once every known job is terminal; live job
+ * events also invalidate this query.
+ */
+export function useResearchJobs(
+  researchId: string | null | undefined,
+  params: { limit?: number; offset?: number } = {},
+): UseQueryResult<Page<WorkflowJobRead>> {
+  const limit = params.limit ?? 20;
+  const offset = params.offset ?? 0;
+  return useQuery({
+    queryKey: [...qk.jobs(researchId ?? 'none'), { limit, offset }],
+    queryFn: ({ signal }) => listResearchJobs(researchId as string, { limit, offset }, { signal }),
+    enabled: Boolean(researchId),
+    placeholderData: keepPreviousData,
+    refetchInterval: (query) =>
+      query.state.data?.items.some((job) => isActiveJobStatus(job.status)) ? 2000 : false,
+  });
+}
+
 export function useClaims(
   researchId: string | null | undefined,
   params: { limit?: number; offset?: number } = {},
@@ -305,6 +331,27 @@ export function useClaim(claimId: string | null | undefined, enabled = true): Us
     queryKey: qk.claim(claimId ?? 'none'),
     queryFn: ({ signal }) => getClaim(claimId as string, { signal }),
     enabled: Boolean(claimId) && enabled,
+  });
+}
+
+/** Claim-level support assessments (Evidence Verification 2.0). */
+export function useSupportAssessments(
+  claimId: string | null | undefined,
+  options: { includeSuperseded?: boolean; limit?: number; offset?: number; enabled?: boolean } = {},
+): UseQueryResult<Page<SupportAssessmentRead>> {
+  const includeSuperseded = options.includeSuperseded ?? false;
+  const limit = options.limit ?? 100;
+  const offset = options.offset ?? 0;
+  return useQuery({
+    queryKey: [...qk.supportAssessments(claimId ?? 'none'), { includeSuperseded, limit, offset }],
+    queryFn: ({ signal }) =>
+      listSupportAssessments(
+        claimId as string,
+        { includeSuperseded, limit, offset },
+        { signal },
+      ),
+    enabled: Boolean(claimId) && (options.enabled ?? true),
+    placeholderData: keepPreviousData,
   });
 }
 
@@ -550,6 +597,7 @@ export function invalidateResearchQueries(client: QueryClient, researchId: strin
   invalidatePrefix(client, ['research', researchId]);
   invalidatePrefix(client, ['research-tasks', researchId]);
   invalidatePrefix(client, ['research-events', researchId]);
+  invalidatePrefix(client, ['research-jobs', researchId]);
   invalidatePrefix(client, ['sources', researchId]);
   invalidatePrefix(client, ['claims', researchId]);
   invalidatePrefix(client, ['hypotheses', researchId]);
@@ -559,6 +607,7 @@ export function invalidateResearchQueries(client: QueryClient, researchId: strin
   invalidatePrefix(client, ['knowledge-graph', researchId]);
   invalidatePrefix(client, ['source']);
   invalidatePrefix(client, ['claim']);
+  invalidatePrefix(client, ['support-assessments']);
   invalidatePrefix(client, ['hypothesis']);
   invalidatePrefix(client, ['experiment']);
   invalidatePrefix(client, ['report']);
@@ -593,4 +642,61 @@ export function invalidateSourcesQueries(client: QueryClient, researchId: string
   invalidatePrefix(client, ['research-events', researchId]);
   invalidatePrefix(client, ['knowledge-graph', researchId]);
   invalidatePrefix(client, qk.overview());
+}
+
+/**
+ * Refresh only what a batch of live SSE events can affect. Mirrors the
+ * workflow event vocabulary; job events do not refetch evidence collections.
+ * The event timeline itself is always invalidated so REST pagination totals
+ * stay in sync with the streamed rows.
+ */
+export function invalidateForLiveEvents(
+  client: QueryClient,
+  researchId: string,
+  events: ReadonlyArray<Pick<ResearchEventRead, 'event_type'>>,
+): LiveInvalidationScopes | null {
+  if (events.length === 0) return null;
+  const scopes = liveInvalidationScopes(events);
+  const invalidate = (prefix: readonly unknown[]) => {
+    void client.invalidateQueries({ queryKey: prefix });
+  };
+
+  if (scopes.events) invalidate(['research-events', researchId]);
+  if (scopes.research) invalidate(['research', researchId]);
+  if (scopes.tasks) invalidate(['research-tasks', researchId]);
+  if (scopes.jobs) invalidate(['research-jobs', researchId]);
+  if (scopes.sources) {
+    invalidate(['sources', researchId]);
+    invalidate(qk.sourcesAll());
+    invalidate(['source']);
+  }
+  if (scopes.claims) {
+    invalidate(['claims', researchId]);
+    invalidate(['claim']);
+    invalidate(['support-assessments']);
+  }
+  if (scopes.hypotheses) {
+    invalidate(['hypotheses', researchId]);
+    invalidate(['hypothesis']);
+    invalidate(['hypothesis-experiments']);
+  }
+  if (scopes.experiments) {
+    invalidate(['experiments', researchId]);
+    invalidate(['experiment']);
+    invalidate(['experiment-runs']);
+    invalidate(['run']);
+    invalidate(['run-metrics']);
+  }
+  if (scopes.audits) invalidate(['audits', researchId]);
+  if (scopes.reports) {
+    invalidate(['reports', researchId]);
+    invalidate(['report']);
+  }
+  if (scopes.graph) invalidate(qk.knowledgeGraph(researchId));
+  if (scopes.catalog) {
+    invalidate(qk.projectsRoot());
+    invalidate(qk.projectResearchRoot());
+  }
+  if (scopes.overview) invalidate(qk.overview());
+  return scopes;
 }

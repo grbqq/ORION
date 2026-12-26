@@ -1,0 +1,24 @@
+{
+  "manifest_version": "1.0",
+  "campaign_id": "orion-0.2.0-ci-campaign",
+  "name": "ORION CI mock campaign",
+  "description": "Offline two-profile stable mock campaign for CI. It verifies campaign orchestration, repeatability, scoring, and zero-cost accounting without network access or paid providers.",
+  "cases": null,
+  "repetitions": 1,
+  "profiles": [
+    {
+      "id": "mock-stable-a",
+      "provider": "mock",
+      "model": "mock-stable-v1",
+      "behavior": "stable",
+      "description": "Stable responder selecting the first offered choice."
+    },
+    {
+      "id": "mock-stable-b",
+      "provider": "mock",
+      "model": "mock-stable-v2",
+      "behavior": "stable",
+      "description": "Second stable mock profile for comparative campaign accounting."
+    }
+  ]
+}

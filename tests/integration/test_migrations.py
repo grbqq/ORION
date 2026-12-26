@@ -60,6 +60,11 @@ def _assert_schema_and_constraints(url: str, tmp_path: Path, *, postgres: bool) 
             for item in inspect(engine).get_check_constraints("agent_runs")
         )
         assert "EVIDENCE_VERIFIER" in agent_checks
+        prompt_role_checks = " ".join(
+            str(item.get("sqltext", ""))
+            for item in inspect(engine).get_check_constraints("prompt_templates")
+        )
+        assert "EVIDENCE_VERIFIER" in prompt_role_checks
         assert "workflow_jobs" in tables
         if postgres:
             dataset_columns = {

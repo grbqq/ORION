@@ -2,6 +2,7 @@ import {
   claimSupportMeta,
   claimTypeMeta,
   experimentStatusMeta,
+  experimentTypeLabel,
   hypothesisStatusMeta,
   sourceVerificationMeta,
   auditStatusMeta,
@@ -168,7 +169,7 @@ export function resolveEvidenceRef(ref: EvidenceRef, index: ReferenceIndex): Res
       return {
         ...base,
         label: experiment.title,
-        meta: experiment.experiment_type,
+        meta: experimentTypeLabel(experiment.experiment_type),
         statusLabel: status.label,
         statusTone: status.tone,
       };

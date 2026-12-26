@@ -80,7 +80,7 @@ class AsyncJsonTransport:
         retry_max_delay_seconds: float = 8.0,
         max_retry_after_seconds: float = 30.0,
         rate_limit_interval_seconds: float = 0.2,
-        user_agent: str = "ORION/0.1.0",
+        user_agent: str = "ORION/0.2.0",
         sleep: SleepFn | None = None,
         monotonic: Callable[[], float] = time.monotonic,
     ) -> None:

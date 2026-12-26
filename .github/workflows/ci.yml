@@ -61,6 +61,13 @@ jobs:
       - name: Benchmarks (offline mock + deterministic literature fixture)
         run: uv run --no-sync orion-benchmark --format markdown --output /tmp/orion-benchmark.md
 
+      - name: Benchmark campaign (stable mock profiles, no paid providers)
+        run: >-
+          uv run --no-sync orion-campaign run
+          --manifest packages/benchmarks/src/orion_benchmarks/manifests/ci-campaign.json
+          --output-dir /tmp/orion-ci-campaign
+          --fail-on-failing-profiles
+
       - name: Dependency audit
         # CVE-2026-137940: Pillow 13.0.0 transitive via ReportLab; no fixed release
         # available as of 2026-12-25. ORION's text-only PDF export does not process

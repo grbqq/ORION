@@ -8,6 +8,7 @@ import {
   buildQueryString,
   filenameFromContentDisposition,
   normalizeApiOrigin,
+  openEventStream,
   sanitizeFilename,
 } from './apiClient';
 
@@ -154,5 +155,62 @@ describe('apiRequest', () => {
       token: 'orion_test_token',
     });
     expect(result).toBeUndefined();
+  });
+});
+
+describe('openEventStream', () => {
+  it('opens an authenticated text/event-stream request with the cursor query', async () => {
+    const body = 'retry: 3000\n\nevent: research_event\ndata: {}\n\n';
+    const fetchMock = vi.fn().mockResolvedValue(
+      new Response(body, {
+        status: 200,
+        headers: { 'content-type': 'text/event-stream; charset=utf-8' },
+      }),
+    );
+    vi.stubGlobal('fetch', fetchMock);
+
+    const response = await openEventStream('/research/res-1/events/stream', {
+      query: { after: 'evt-9' },
+    });
+
+    expect(response.ok).toBe(true);
+    expect(response.headers.get('content-type')).toContain('text/event-stream');
+    await expect(response.text()).resolves.toBe(body);
+    const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+    expect(url).toBe('/api/v1/research/res-1/events/stream?after=evt-9');
+    const headers = init.headers as Record<string, string>;
+    expect(headers.Accept).toBe('text/event-stream');
+    // Only CORS-safelisted request headers (plus Authorization from storage)
+    // are added; the API's CORS allow_headers does not include Cache-Control.
+    expect(headers['Cache-Control']).toBeUndefined();
+    expect(init.cache).toBe('no-store');
+    expect(init.credentials).toBe('omit');
+    expect(init.method).toBe('GET');
+  });
+
+  it('turns a JSON error envelope into an ApiError before reading the stream', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue(
+        jsonResponse(
+          {
+            error: {
+              code: 'not_found',
+              message: 'Research not found.',
+              request_id: 'req-live-1',
+            },
+          },
+          404,
+        ),
+      ),
+    );
+    const thrown = await openEventStream('/research/missing/events/stream').catch(
+      (error: unknown) => error,
+    );
+    expect(thrown).toBeInstanceOf(ApiError);
+    const error = thrown as ApiError;
+    expect(error.status).toBe(404);
+    expect(error.code).toBe('not_found');
+    expect(error.requestId).toBe('req-live-1');
   });
 });

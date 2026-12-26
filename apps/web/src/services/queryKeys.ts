@@ -15,6 +15,7 @@ export const qk = {
   research: (researchId: string) => ['research', researchId] as const,
   tasks: (researchId: string) => ['research-tasks', researchId] as const,
   events: (researchId: string) => ['research-events', researchId] as const,
+  jobs: (researchId: string) => ['research-jobs', researchId] as const,
 
   sources: (researchId: string) => ['sources', researchId] as const,
   source: (sourceId: string) => ['source', sourceId] as const,
@@ -22,6 +23,7 @@ export const qk = {
 
   claims: (researchId: string) => ['claims', researchId] as const,
   claim: (claimId: string) => ['claim', claimId] as const,
+  supportAssessments: (claimId: string) => ['support-assessments', claimId] as const,
 
   hypotheses: (researchId: string) => ['hypotheses', researchId] as const,
   hypothesis: (hypothesisId: string) => ['hypothesis', hypothesisId] as const,

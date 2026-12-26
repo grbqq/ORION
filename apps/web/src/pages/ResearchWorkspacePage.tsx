@@ -1,4 +1,4 @@
-import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   Activity,
   ArrowLeft,
@@ -13,7 +13,7 @@ import {
   Lightbulb,
   ListChecks,
 } from 'lucide-react';
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Link, useParams } from 'react-router-dom';
 
 import {
@@ -27,6 +27,8 @@ import {
   TaskStatusChip,
 } from '@/components/common/badges';
 import { ExternalLink } from '@/components/common/ExternalLink';
+import { LiveStatusChip } from '@/components/common/LiveStatusChip';
+import { ClaimDetailDialog } from '@/features/claims/ClaimDetailDialog';
 import { FeatureUnavailable } from '@/components/common/FeatureUnavailable';
 import { JsonDisclosure } from '@/components/common/JsonBlock';
 import { Button, buttonClass } from '@/components/ui/Button';
@@ -36,6 +38,7 @@ import { ErrorState } from '@/components/ui/ErrorState';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { PageSkeleton, Skeleton } from '@/components/ui/Skeleton';
 import { Tabs, type TabItem } from '@/components/ui/Tabs';
+import { WorkflowJobsCard } from '@/features/workspace/WorkflowJobsCard';
 import { WorkflowStatusCard } from '@/features/workspace/WorkflowStatusCard';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import {
@@ -46,7 +49,9 @@ import {
   useResearch,
   useResearchSources,
   useResearchTasks,
+  invalidateForLiveEvents,
 } from '@/hooks/queries';
+import { useResearchEventStream } from '@/hooks/useResearchEventStream';
 import { useResearchSelection } from '@/hooks/useResearchSelection';
 import { isEndpointUnavailable } from '@/lib/errors';
 import {
@@ -60,11 +65,12 @@ import {
   truncate,
 } from '@/lib/format';
 import { hasPayloadContent, summarizePayload } from '@/lib/payload';
-import { experimentTypeLabel, researchPollInterval } from '@/lib/status';
+import { mergeResearchEvents, newestEventId, type LiveStreamStatus } from '@/lib/liveStream';
+import { experimentTypeLabel, isTerminalResearchStatus, researchPollInterval } from '@/lib/status';
 import { doiUrl } from '@/lib/url';
 import { getResearchEvents } from '@/services/endpoints';
 import { qk } from '@/services/queryKeys';
-import type { Page, ResearchEventRead } from '@/types/api';
+import type { Page, ResearchEventRead, ResearchStreamEvent } from '@/types/api';
 
 type EvidenceTab = 'sources' | 'hypotheses' | 'experiments' | 'conclusions';
 
@@ -120,25 +126,42 @@ export default function ResearchWorkspacePage() {
   const { selectedId, selectResearch } = useResearchSelection();
   const [tab, setTab] = useState<EvidenceTab>('sources');
   const [showAllEvents, setShowAllEvents] = useState(false);
+  const [claimDetailId, setClaimDetailId] = useState<string | null>(null);
 
   useEffect(() => {
     if (researchId && selectedId !== researchId) selectResearch(researchId);
   }, [researchId, selectedId, selectResearch]);
 
+  // A claim dialog is scoped to the research it was opened from.
+  useEffect(() => {
+    setClaimDetailId(null);
+  }, [researchId]);
+
   const researchQuery = useResearch(researchId);
   const research = researchQuery.data;
   useDocumentTitle(research?.title ?? 'Research workspace');
 
+  const queryClient = useQueryClient();
   const live = research ? researchPollInterval(research) !== false : false;
+  const terminal = research ? isTerminalResearchStatus(research.status) : false;
   const childPollMs = live ? 3000 : false;
 
+  // The live SSE feed is primary while work is active; the ref lets the
+  // events query (declared before the stream so its cursor can seed it) pick a
+  // polling interval from the current connection state. No placeholderData:
+  // switching research must never show the previous research's timeline.
+  const streamStatusRef = useRef<LiveStreamStatus>('idle');
   const tasksQuery = useResearchTasks(researchId, 100, childPollMs);
   const eventsQuery = useQuery({
     queryKey: [...qk.events(researchId ?? 'none'), { tail: EVENT_TAIL_LIMIT }],
     queryFn: ({ signal }) => fetchEventTail(researchId as string, EVENT_TAIL_LIMIT, signal),
     enabled: Boolean(researchId) && Boolean(research),
-    placeholderData: keepPreviousData,
-    refetchInterval: childPollMs,
+    refetchInterval: () => {
+      if (!live) return false;
+      // While the SSE stream is connected, a slower REST read is just a safety
+      // net. When the stream is missing, dropped, or connecting, poll fast.
+      return streamStatusRef.current === 'live' ? 15_000 : 2500;
+    },
   });
   const sourcesQuery = useResearchSources(
     researchId,
@@ -162,9 +185,107 @@ export default function ResearchWorkspacePage() {
   );
   const projectQuery = useProject(research?.project_id, Boolean(research));
 
+  /* ------------------------------ Live events ------------------------------ */
+
+  const pendingLiveEventsRef = useRef<ResearchStreamEvent[]>([]);
+  const liveFlushTimerRef = useRef<number | null>(null);
+
+  // Batch SSE invalidations briefly so a burst of frames causes one refetch.
+  const handleLiveEvents = useCallback(
+    (batch: ResearchStreamEvent[]) => {
+      if (!researchId) return;
+      const matching = batch.filter(
+        (event) => !event.research_id || event.research_id === researchId,
+      );
+      if (matching.length === 0) return;
+      pendingLiveEventsRef.current.push(...matching);
+      if (liveFlushTimerRef.current !== null) return;
+      liveFlushTimerRef.current = window.setTimeout(() => {
+        liveFlushTimerRef.current = null;
+        const queued = pendingLiveEventsRef.current;
+        pendingLiveEventsRef.current = [];
+        if (queued.length > 0) invalidateForLiveEvents(queryClient, researchId, queued);
+      }, 350);
+    },
+    [queryClient, researchId],
+  );
+
+  // Drop a pending invalidation batch when switching research or unmounting.
+  useEffect(
+    () => () => {
+      if (liveFlushTimerRef.current !== null) window.clearTimeout(liveFlushTimerRef.current);
+      liveFlushTimerRef.current = null;
+      pendingLiveEventsRef.current = [];
+    },
+    [researchId],
+  );
+
+  const restEvents = useMemo(() => eventsQuery.data?.items ?? [], [eventsQuery.data]);
+  const initialCursor = useMemo(() => newestEventId(restEvents), [restEvents]);
+  const eventsSettled = eventsQuery.isSuccess || eventsQuery.isError;
+
+  const stream = useResearchEventStream({
+    researchId: researchId ?? null,
+    enabled: live,
+    terminal,
+    ready: eventsSettled,
+    initialCursor,
+    onEvents: handleLiveEvents,
+  });
+  const refetchEvents = eventsQuery.refetch;
+
+  useEffect(() => {
+    streamStatusRef.current = stream.status;
+  }, [stream.status]);
+
+  // Re-sync the REST tail on every meaningful connection change. On "live"
+  // this closes the gap between the loaded timeline and opening the stream; on
+  // a drop it catches up on events missed while disconnected.
+  const previousStreamStatusRef = useRef<LiveStreamStatus | null>(null);
+  useEffect(() => {
+    const previous = previousStreamStatusRef.current;
+    previousStreamStatusRef.current = stream.status;
+    if (previous === stream.status) return;
+    if (
+      stream.status === 'live' ||
+      stream.status === 'reconnecting' ||
+      stream.status === 'fallback' ||
+      stream.status === 'ended'
+    ) {
+      void refetchEvents();
+    }
+    if (
+      researchId &&
+      (stream.status === 'live' ||
+        stream.status === 'reconnecting' ||
+        stream.status === 'fallback' ||
+        stream.status === 'ended')
+    ) {
+      // Workflow status and durable job state may have changed while the
+      // stream was down (or right before it opened).
+      void queryClient.invalidateQueries({ queryKey: ['research', researchId] });
+      void queryClient.invalidateQueries({ queryKey: ['research-jobs', researchId] });
+    }
+  }, [stream.status, refetchEvents, queryClient, researchId]);
+
+  const restEventIds = useMemo(() => new Set(restEvents.map((event) => event.id)), [restEvents]);
+  const mergedEvents = useMemo(
+    () => mergeResearchEvents(restEvents, stream.events),
+    [restEvents, stream.events],
+  );
+  const liveBeyondRest = useMemo(
+    () => stream.events.filter((event) => !restEventIds.has(event.id)).length,
+    [stream.events, restEventIds],
+  );
+  // The REST total can lag behind live streamed events until the post-event
+  // refetch lands. It is never inflated by adding live events, because a long
+  // reconnect replay may include events the REST total already counts.
+  const timelineTotal = eventsQuery.data?.total ?? 0;
+
   const tasks = tasksQuery.data?.items ?? [];
   const completedTasks = tasks.filter((task) => task.status === 'COMPLETED').length;
-  const orderedEvents = useMemo(() => [...(eventsQuery.data?.items ?? [])].reverse(), [eventsQuery.data]);
+  const runningTasks = tasks.filter((task) => task.status === 'RUNNING').length;
+  const orderedEvents = useMemo(() => [...mergedEvents].reverse(), [mergedEvents]);
   const shownEvents = showAllEvents ? orderedEvents : orderedEvents.slice(0, VISIBLE_EVENTS);
 
   const experiments = experimentsQuery.data?.items ?? [];
@@ -554,6 +675,17 @@ export default function ResearchWorkspacePage() {
                                 {claim.evidence_count} {pluralize(claim.evidence_count, 'evidence record')}
                               </span>
                             </div>
+                            <div className="mt-2">
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                rightIcon={<ArrowRight />}
+                                onClick={() => setClaimDetailId(claim.id)}
+                                aria-label={`Inspect claim and support evidence: ${truncate(claim.statement, 80)}`}
+                              >
+                                Inspect claim &amp; evidence
+                              </Button>
+                            </div>
                           </li>
                         ))}
                       </ul>
@@ -565,7 +697,8 @@ export default function ResearchWorkspacePage() {
                       ) : null}
                       <p className="text-xs leading-5 text-muted">
                         Origin and support status are recorded per claim. “Evidence linked” means a
-                        citation exists — it is not the same as “supported”.
+                        citation exists — it is not the same as “supported”. Open a claim to inspect its
+                        citations and evidence, and to run or review advisory support verification.
                       </p>
                     </>
                   )}
@@ -588,9 +721,34 @@ export default function ResearchWorkspacePage() {
                 <CardDescription>Planned and completed steps for this investigation.</CardDescription>
               </div>
               {tasksQuery.data ? (
-                <span className="shrink-0 rounded-md border border-line bg-surface-subtle px-2 py-1 font-mono text-[10.5px] text-muted">
-                  {completedTasks}/{tasksQuery.data.total} complete
-                </span>
+                <div className="flex shrink-0 flex-col items-end gap-1.5">
+                  <span className="rounded-md border border-line bg-surface-subtle px-2 py-1 font-mono text-[10.5px] text-muted">
+                    {completedTasks}/{tasksQuery.data.total} complete
+                  </span>
+                  <div
+                    role="progressbar"
+                    aria-label="Workflow task completion"
+                    aria-valuemin={0}
+                    aria-valuemax={tasksQuery.data.total}
+                    aria-valuenow={completedTasks}
+                    aria-valuetext={`${completedTasks} of ${tasksQuery.data.total} tasks complete`}
+                    className="h-1.5 w-28 overflow-hidden rounded-full bg-line/70"
+                  >
+                    <div
+                      className="h-full rounded-full bg-accent transition-[width] duration-500"
+                      style={{
+                        width: `${
+                          tasksQuery.data.total > 0
+                            ? Math.min(100, (completedTasks / tasksQuery.data.total) * 100)
+                            : 0
+                        }%`,
+                      }}
+                    />
+                  </div>
+                  {runningTasks > 0 ? (
+                    <span className="text-[10.5px] text-muted">{runningTasks} running</span>
+                  ) : null}
+                </div>
               ) : null}
             </CardHeader>
             <CardContent className="pt-4">
@@ -676,15 +834,35 @@ export default function ResearchWorkspacePage() {
               <div>
                 <CardTitle>Event timeline</CardTitle>
                 <CardDescription>
-                  Append-only record of what happened, newest first. Payloads are shown raw.
+                  Append-only record of what happened, newest first. While the workflow is active,
+                  new events stream in live; payloads are shown raw.
                 </CardDescription>
               </div>
-              <Clock aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-muted" />
+              <div className="flex shrink-0 flex-col items-end gap-1.5">
+                {stream.status !== 'idle' ? (
+                  <LiveStatusChip
+                    status={stream.status}
+                    attempts={stream.attempts}
+                    retrying={stream.retrying}
+                    lastEventAt={stream.lastEventAt}
+                  />
+                ) : (
+                  <Clock aria-hidden="true" className="h-4 w-4 text-muted" />
+                )}
+                {stream.lastEventAt ? (
+                  <span
+                    className="text-[10.5px] text-muted"
+                    title={formatDateTime(stream.lastEventAt)}
+                  >
+                    last event {formatRelativeTime(stream.lastEventAt)}
+                  </span>
+                ) : null}
+              </div>
             </CardHeader>
             <CardContent className="pt-4">
               {eventsQuery.isPending ? (
                 <RowsSkeleton rows={4} />
-              ) : eventsQuery.isError ? (
+              ) : eventsQuery.isError && orderedEvents.length === 0 ? (
                 <FeatureUnavailable
                   compact
                   feature="Event timeline"
@@ -696,10 +874,17 @@ export default function ResearchWorkspacePage() {
                   compact
                   icon={Activity}
                   title="No events recorded"
-                  description="Events appear here as soon as this research is created or its workflow performs an action."
+                  description="Events appear here as soon as this research is created, its workflow performs an action, or it is started. While the workflow is active the timeline updates live."
                 />
               ) : (
                 <>
+                  {eventsQuery.isError ? (
+                    <p className="mb-3 flex items-start gap-2 rounded-lg border border-warning/30 bg-warning-soft/60 px-3.5 py-2.5 text-[12px] leading-5 text-ink-soft">
+                      <Info aria-hidden="true" className="mt-0.5 h-3.5 w-3.5 shrink-0 text-warning" />
+                      Event history could not be loaded from the REST timeline; showing only the live
+                      events received over the stream.
+                    </p>
+                  ) : null}
                   <ol className="relative ml-1.5 space-y-4 border-l border-line pl-5">
                     {shownEvents.map((event) => {
                       const summary = summarizePayload(event.payload);
@@ -753,10 +938,16 @@ export default function ResearchWorkspacePage() {
                         : `Show all ${orderedEvents.length} events in this view`}
                     </Button>
                   ) : null}
-                  {eventsQuery.data && eventsQuery.data.total > orderedEvents.length ? (
+                  {timelineTotal > orderedEvents.length ? (
                     <p className="mt-2 text-xs text-muted">
-                      Newest {orderedEvents.length} of {formatNumber(eventsQuery.data.total)} events are
-                      shown. Older events are available through the API.
+                      Newest {orderedEvents.length} of {formatNumber(timelineTotal)} events are shown.
+                      Older events are available through the API.
+                    </p>
+                  ) : null}
+                  {liveBeyondRest > 0 ? (
+                    <p className="mt-1 text-[11px] text-muted">
+                      {formatNumber(liveBeyondRest)} live{' '}
+                      {liveBeyondRest === 1 ? 'event' : 'events'} received over the stream.
                     </p>
                   ) : null}
                 </>
@@ -771,6 +962,13 @@ export default function ResearchWorkspacePage() {
             research={research}
             proposedExperimentCount={proposedCount}
             experimentsKnown={experimentsQuery.data !== undefined}
+            feed={stream}
+          />
+
+          <WorkflowJobsCard
+            key={research.id}
+            researchId={research.id}
+            researchStatus={research.status}
           />
 
           {/* Project overview */}
@@ -866,6 +1064,12 @@ export default function ResearchWorkspacePage() {
           </Card>
         </aside>
       </div>
+
+      <ClaimDetailDialog
+        key={claimDetailId ?? 'closed'}
+        claimId={claimDetailId}
+        onClose={() => setClaimDetailId(null)}
+      />
     </div>
   );
 }

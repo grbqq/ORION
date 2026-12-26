@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "orion-auditor"
-version = "0.1.0"
+version = "0.2.0"
 description = "ORION deterministic research auditor and finding records"
 requires-python = ">=3.12"
 license = "Apache-2.0"
@@ -13,6 +13,7 @@ dependencies = [
     "orion-agents",
     "orion-core",
     "orion-evaluation",
+    "orion-experiments",
     "orion-infrastructure",
     "orion-literature",
     "orion-providers",

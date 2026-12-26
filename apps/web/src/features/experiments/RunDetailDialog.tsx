@@ -1,5 +1,4 @@
-import { useMutation } from '@tanstack/react-query';
-import { Download, FileText } from 'lucide-react';
+import { FileText } from 'lucide-react';
 
 import { RunStatusChip } from '@/components/common/badges';
 import { FeatureUnavailable } from '@/components/common/FeatureUnavailable';
@@ -10,10 +9,7 @@ import { EmptyState } from '@/components/ui/EmptyState';
 import { ErrorState } from '@/components/ui/ErrorState';
 import { Skeleton, SkeletonText } from '@/components/ui/Skeleton';
 import { useRun, useRunMetrics } from '@/hooks/queries';
-import { useToast } from '@/hooks/useToast';
-import { saveBlob } from '@/services/apiClient';
 import {
-  formatBytes,
   formatDateTime,
   formatDuration,
   formatMetricValue,
@@ -22,8 +18,9 @@ import {
   humanizeToken,
   pluralize,
 } from '@/lib/format';
-import { downloadArtifact } from '@/services/endpoints';
-import type { ArtifactRead, ExperimentRunRead, MetricItem } from '@/types/api';
+import type { ExperimentRunRead, MetricItem } from '@/types/api';
+
+import { ArtifactRow, LogArtifactBlock, isLogArtifact } from './RunArtifacts';
 
 interface RunDetailDialogProps {
   runId: string | null;
@@ -34,8 +31,9 @@ interface RunDetailDialogProps {
 
 /**
  * Run inspector: reproducibility metadata, computed metrics, raw result, and
- * downloadable artifacts (result JSON, log text, predictions CSV). Metrics are
- * fetched only while the dialog is open, and never synthesized client-side.
+ * artifacts. Log artifacts can be read inline or downloaded; other artifacts
+ * (result JSON, predictions CSV) are downloadable. Metrics are fetched only
+ * while the dialog is open and are never synthesized client-side.
  */
 export function RunDetailDialog({ runId, onClose, experimentTitle }: RunDetailDialogProps) {
   const runQuery = useRun(runId, Boolean(runId));
@@ -85,6 +83,8 @@ interface RunDetailBodyProps {
 function RunDetailBody({ run, metricsQuery }: RunDetailBodyProps) {
   const metrics = metricsQuery.data;
   const metricsPending = metricsQuery.isPending;
+  const logArtifacts = run.artifacts.filter(isLogArtifact);
+  const otherArtifacts = run.artifacts.filter((artifact) => !isLogArtifact(artifact));
 
   return (
     <div className="space-y-6">
@@ -217,17 +217,36 @@ function RunDetailBody({ run, metricsQuery }: RunDetailBodyProps) {
             className="mt-2.5"
           />
         ) : (
-          <ul className="mt-2.5 space-y-2">
-            {run.artifacts.map((artifact) => (
-              <li key={artifact.id}>
-                <ArtifactRow artifact={artifact} />
-              </li>
-            ))}
-          </ul>
+          <div className="mt-2.5 space-y-4">
+            {logArtifacts.length > 0 ? (
+              <div>
+                <h4 className="eyebrow mb-2">Logs</h4>
+                <ul className="space-y-2">
+                  {logArtifacts.map((artifact) => (
+                    <li key={artifact.id}>
+                      <LogArtifactBlock artifact={artifact} />
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ) : null}
+            {otherArtifacts.length > 0 ? (
+              <div>
+                <h4 className="eyebrow mb-2">Other artifacts</h4>
+                <ul className="space-y-2">
+                  {otherArtifacts.map((artifact) => (
+                    <li key={artifact.id}>
+                      <ArtifactRow artifact={artifact} />
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ) : null}
+          </div>
         )}
         <p className="mt-2 text-[11.5px] leading-5 text-muted">
-          Logs are stored as the <span className="font-mono">run_log</span> artifact (plain text).
-          Downloads are authenticated and saved from a blob; files are content-addressed with SHA-256.
+          Logs can be viewed inline or downloaded. Downloads are authenticated and saved from a blob;
+          artifacts are content-addressed and show their SHA-256 for integrity checks.
         </p>
       </section>
     </div>
@@ -286,58 +305,5 @@ function Fact({ label, value, mono = false }: { label: string; value: string; mo
       <dt className="eyebrow">{label}</dt>
       <dd className={`mt-0.5 break-words text-ink-soft ${mono ? 'font-mono text-[11px]' : ''}`}>{value}</dd>
     </div>
-  );
-}
-
-function ArtifactRow({ artifact }: { artifact: ArtifactRead }) {
-  return (
-    <div className="flex flex-wrap items-start justify-between gap-3 rounded-lg border border-line bg-surface-subtle/40 px-3.5 py-3">
-      <div className="flex min-w-0 items-start gap-2.5">
-        <FileText aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-muted" />
-        <div className="min-w-0">
-          <p className="break-all text-[13px] font-medium leading-5 text-ink">{artifact.filename}</p>
-          <p className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-muted">
-            <span>{humanizeToken(artifact.kind)}</span>
-            <span aria-hidden="true">·</span>
-            <span>{formatBytes(artifact.size_bytes)}</span>
-            <span aria-hidden="true">·</span>
-            <span>{artifact.content_type}</span>
-            <span aria-hidden="true">·</span>
-            <span title={formatDateTime(artifact.created_at)}>{formatRelativeTime(artifact.created_at)}</span>
-          </p>
-          {artifact.sha256 ? (
-            <p className="mt-0.5 break-all font-mono text-[10.5px] text-muted" title={artifact.sha256}>
-              sha256: {artifact.sha256.slice(0, 25)}…
-            </p>
-          ) : null}
-        </div>
-      </div>
-      <ArtifactDownloadButton artifact={artifact} />
-    </div>
-  );
-}
-
-function ArtifactDownloadButton({ artifact }: { artifact: ArtifactRead }) {
-  const toast = useToast();
-  const mutation = useMutation({
-    mutationFn: () => downloadArtifact(artifact.id),
-    onSuccess: (download) => {
-      saveBlob(download.blob, download.filename ?? artifact.filename);
-      toast.success('Download started', artifact.filename);
-    },
-    onError: (error) => toast.error(error),
-  });
-
-  return (
-    <Button
-      variant="secondary"
-      size="sm"
-      loading={mutation.isPending}
-      leftIcon={<Download />}
-      onClick={() => mutation.mutate()}
-      aria-label={`Download ${artifact.filename}`}
-    >
-      Download
-    </Button>
   );
 }

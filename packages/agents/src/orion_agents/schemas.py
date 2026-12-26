@@ -21,13 +21,21 @@ CriterionMetric = Literal[
     "valid_response_rate",
     "pairwise_agreement",
     "modal_choice_share",
+    "within_condition_agreement",
+    "between_condition_agreement",
+    "condition_majority_consensus",
     "accuracy",
     "precision_macro",
     "recall_macro",
     "f1_macro",
 ]
 CriterionOperator = Literal[">=", "<=", ">", "<", "==", "!="]
-ExperimentTypeName = Literal["llm_stability", "dataset_classification"]
+ExperimentTypeName = Literal[
+    "llm_stability",
+    "llm_condition_replication",
+    "dataset_classification",
+    "dataset_classification_cv",
+]
 
 _SOURCE_KEY_PATTERN = r"^S\d+$"
 _HYPOTHESIS_KEY_PATTERN = r"^H\d+$"

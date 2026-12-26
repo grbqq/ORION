@@ -25,3 +25,13 @@ def test_benchmark_runner_scores_checks_and_renders_markdown() -> None:
 def test_benchmark_runner_rejects_unknown_case() -> None:
     with pytest.raises(ValueError, match="Unknown benchmark case"):
         run_suite(["does.not.exist"])
+
+
+@pytest.mark.benchmark
+def test_default_benchmark_suite_passes_all_11_cases() -> None:
+    report = run_suite()
+    assert report.total == 11
+    assert report.passed == 11
+    assert report.overall_score == 1.0
+    assert len(report.categories) == 8
+    assert report.environment["model_provider"] == "mock + demo responder (explicitly labelled)"
