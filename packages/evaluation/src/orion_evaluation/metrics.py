@@ -65,11 +65,14 @@ def wilson_interval(
         * math.sqrt(proportion * (1.0 - proportion) / total + z * z / (4.0 * total * total))
         / denominator
     )
+    # Exact endpoints avoid platform-dependent floating dust for 0/n and n/n.
+    lower = 0.0 if successes == 0 else max(0.0, centre - margin)
+    upper = 1.0 if successes == total else min(1.0, centre + margin)
     return {
         "method": "wilson_score",
         "confidence_level": float(confidence_level),
-        "lower": float(max(0.0, centre - margin)),
-        "upper": float(min(1.0, centre + margin)),
+        "lower": float(lower),
+        "upper": float(upper),
     }
 
 
