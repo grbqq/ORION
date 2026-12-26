@@ -3,6 +3,69 @@
 All notable changes are recorded here. Versions follow semantic versioning once a
 public release exists.
 
+## [0.2.0] — 2026-12-26
+
+### Added
+
+- **Durable Research Runtime:** persisted `workflow_jobs`, lease-based worker claims,
+  heartbeat renewal, crash reclamation, bounded retries, safe error finalisation, job
+  events, `GET /research/{id}/jobs`, and the standalone `orion-worker` process. The API
+  embeds a worker by default for local use; Docker Compose runs a separate worker.
+- **Live Research Dashboard:** authenticated SSE at `GET /research/{id}/events/stream`
+  with cursor replay, heartbeats, reconnect/backoff, polling fallback, deduplicated
+  timeline updates, scoped query invalidation, a durable jobs card, task progress bars,
+  live connection state, run-log inline viewing, and artifact browsing.
+- **Evidence Verification 2.0:** dedicated `EVIDENCE_VERIFIER` agent, source-level
+  assessment table/API, verbatim-quote verification, superseding proposals, and
+  human ACCEPT/REJECT review. Proposals are advisory and never rewrite claim support.
+  The workflow runs verification after literature analysis; reports include assessment
+  counts and limitations.
+- **Advanced Experiment Lab:** `llm_condition_replication` (prompt × temperature grid,
+  within-run repetitions, ≤60 calls) and `dataset_classification_cv` (repeated
+  stratified k-fold, multiple seeds, out-of-fold predictions). Confidence intervals
+  (Wilson/bootstrap) were added to existing and new metrics; metric definitions are
+  versioned (v1 retained, v2 inserted lazily). The experiment-design prompt is version 2.
+- **Scientific Benchmark Campaign:** declarative manifests, multiple mock provider
+  profiles, repetitions, per-profile/category/case aggregation, token and cost
+  accounting, Markdown/JSON reports, `orion-campaign` CLI, fail-closed paid-provider
+  gating, default and CI manifests, and recorded campaign reports.
+- **Real-model guardrails:** `ORION_ALLOW_PAID_PROVIDER_CALLS` (default false) blocks
+  every non-mock provider unless explicitly enabled; `/providers` exposes
+  `paid_provider_calls_allowed`. Campaigns require an additional CLI flag and
+  `ORION_CAMPAIGN_ALLOW_PAID_PROVIDERS=1` plus credentials.
+- ADRs 0017–0020, durable-runtime and evidence-verification architecture docs, updated
+  API reference, threat model, status, roadmap, benchmark documentation, screenshots,
+  and README.
+
+### Fixed
+
+- Evidence-verifier prompts initially failed on migrated databases because
+  `prompt_templates` had its own `AgentRole` CHECK constraint; a second migration
+  extends both role constraints. Migration tests now assert both.
+- Workflow failures now redact database errors instead of persisting SQL/prompt text.
+- SSE `after` cursors are validated before the streaming response starts, so foreign
+  cursors return a 404 JSON envelope.
+- The OpenAPI/frontend provider display now distinguishes a configured key from paid
+  calls being allowed.
+- Wilson interval endpoints are returned exactly as 0 for 0 successes and 1 for all
+  successes, avoiding platform-dependent floating-point dust that failed CI.
+
+### Verification (recorded)
+
+- Backend: **329 passed**; coverage of `orion_core` **94.17%** (gate 85%); Ruff,
+  formatting, and mypy clean. PostgreSQL migration test passed in the local pgserver
+  path.
+- Benchmark suite **11/11**; default campaign **42/44** case executions (stable 22/22,
+  noisy 20/22 by design); CI stable campaign **22/22**.
+- Frontend: **85 Vitest tests** in 8 files, TypeScript check, ESLint clean, production
+  build, `npm audit` 0 vulnerabilities.
+- Live runtime smoke: workflow with a durable job, evidence-verification task,
+  assessments, SSE live connection, jobs card, and an ACCEPT review through the web UI;
+  no console errors. Real OpenAlex/Crossref metadata retrieval continued to work.
+- No paid model call was made. Live DeepSeek research and non-mock campaigns were not
+  executed; Docker Compose was not executed locally; Docker image build is checked in
+  CI. `pip-audit` retains the documented Pillow advisory.
+
 ## [0.1.0] — 2026-12-25
 
 ### Added

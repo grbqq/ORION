@@ -1,8 +1,11 @@
 # Workflow Architecture
 
 ORION's workflow is a checkpointed state machine over persisted research records. It is
-orchestrated in-process by `orion_research.workflow.WorkflowOrchestrator`, launched by
-FastAPI background tasks from `POST /research/{id}/start`, `/resume`, and `/continue`.
+implemented by `orion_research.workflow.WorkflowOrchestrator` and executed by a durable
+worker (`orion-worker`, or an embedded worker loop in the API). `POST /research/{id}/start`,
+`/resume`, and `/continue` persist a `workflow_jobs` row and return without waiting for
+execution. See [ADR-0017](../decisions/ADR-0017-durable-workflow-jobs-and-leases.md) and
+[Durable Runtime Architecture](DURABLE_RUNTIME_ARCHITECTURE.md).
 
 ## Stages and durable tasks
 
@@ -15,6 +18,7 @@ across start/resume/retry, so completed work is not repeated.
 | `planning` | `PLANNER` agent | Plan summary, 1–3 search queries, planned tasks, scope, success criteria |
 | `literature_search` | `orion_literature.LiteratureService` | Sources stored by OpenAlex/Crossref with partial failure reporting |
 | `literature_analysis` | `LITERATURE_ANALYST` agent | Candidate claims, citations, evidence records; source keys validated against supplied sources |
+| `evidence_verification` | `EVIDENCE_VERIFIER` agent | Source-level support proposals per cited source; advisory `PROPOSED` assessments and verified quotes; human review is separate |
 | `hypotheses` | `HYPOTHESIS_GENERATOR` agent | Hypotheses with falsification criteria, variables, and source links |
 | `experiment_design` | `EXPERIMENT_DESIGNER` agent | Proposed experiments using only registered types, allow-listed metrics, and supplied datasets |
 | (human review gate) | User via API/UI | Approve/reject every proposed experiment; research status `REVIEWING` |
@@ -26,6 +30,10 @@ across start/resume/retry, so completed work is not repeated.
 
 ## Control and failure semantics
 
+- `start`/`resume`/`continue` enqueue one active job per research phase. Workers claim it
+  with a lease and renew the lease while the orchestrator runs. A crashed worker's job is
+  reclaimed after lease expiry, up to the configured attempt limit. Final job status is
+  derived from the resulting research status, which remains the source of truth.
 - `POST /research/{id}/pause` sets `pause_requested`; the orchestrator observes it at the
   next stage boundary, keeps the current stage, transitions to `PAUSED`, and records
   `workflow_paused`. `resume` derives `initial` or `continue` from the recorded stage.
@@ -40,7 +48,8 @@ across start/resume/retry, so completed work is not repeated.
 - `start` on a `FAILED` research resets unfinished tasks and derives the phase from the
   recorded stage. `continue` requires `REVIEWING` and no `PROPOSED` experiments.
 - The provider is constructed once per workflow invocation and closed in `finally`.
-  Missing DeepSeek credentials fail the workflow with a safe configuration error.
+  Missing DeepSeek credentials or a disabled paid-provider opt-in fail the workflow with
+  a safe configuration error. The evidence-verification stage reuses that provider.
 
 ## Data write policy
 
@@ -59,13 +68,18 @@ across start/resume/retry, so completed work is not repeated.
 
 ## Concurrency and limitations
 
-- The workflow is a modular-monolith background task, not a distributed worker. A
-  process crash while a research is `RUNNING` can leave it `RUNNING`; there is no lease,
-  heartbeat, or recovery sweeper in the current release.
-- There is no cross-process lock. Operators should not start the same research twice;
-  state checks and task checks reduce but do not eliminate double-run risk.
+- The worker protocol is at-least-once. A worker that loses its lease and keeps running
+  can overlap with a reclaiming worker; state/task checks and queue uniqueness reduce but
+  do not eliminate duplicate execution. PostgreSQL is recommended when multiple workers
+  run; SQLite deployments should use one worker.
+- The queue is database-backed; there is no external broker, dead-letter application,
+  or per-worker metrics endpoint in 0.2.0. A lease-expired job at its attempt limit marks
+  the research failed; operators can restart it.
 - Pause/cancel are cooperative at stage boundaries. A long provider request is allowed
-  to finish before the checkpoint.
+  to finish before the checkpoint; an in-flight provider call is not interrupted.
 - An experiment can be run only while it is `APPROVED`; one successful run moves it to
-  `COMPLETED`. Additional repetitions are within-run for `llm_stability` or require a new
-  approved experiment/configuration.
+  `COMPLETED`. Replication is within-run for LLM types (within-run repetitions) and dataset CV
+  (multiple seeds) or requires a new approved experiment/configuration.
+- The evidence-verification stage is model-assisted. If its verifier output cannot be
+  validated, the stage fails honestly rather than storing unverified assessments; human
+  review remains a separate API/UI action.

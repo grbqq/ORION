@@ -56,7 +56,7 @@ stateDiagram-v2
 - Completed runs are immutable at the ORM layer. Corrections are new runs, and code
   changes are new application versions.
 
-## 3. Registered experiment types (initial release)
+## 3. Registered experiment types (0.2.0)
 
 ### 3.1 `llm_stability` — repeated decision stability
 
@@ -134,6 +134,42 @@ claims about real-world domains. Macro precision is undefined if a class is neve
 predicted and is reported as a metric only when computable. No code or hyperparameter
 search is performed automatically; configuration is fixed before execution.
 
+### 3.3 `llm_condition_replication` — prompt-frame / temperature replication
+
+**Purpose:** check whether a model's choice depends on framing and sampling settings by
+running a grid of prompt variants × temperatures with within-condition repetitions.
+
+**Inputs (validated):** a question, 2–8 unique choices, 2–4 unique prompt variants,
+1–3 temperatures, 2–10 repetitions per condition, and a token limit. The total calls
+(prompt variants × temperatures × repetitions) are capped at 60. Every condition uses
+the same registered experiment and human approval.
+
+**Outputs and metrics:** valid response rate, within-condition agreement,
+between-condition agreement, and condition-majority consensus. Every sample records
+provider/model, requested seed, latency, token usage, validity, and any invalid-choice
+error. Metrics carry Wilson/bootstrap confidence intervals with declared resamples,
+confidence level, and deterministic seed. Missing/invalid answers are recorded, never
+repaired.
+
+### 3.4 `dataset_classification_cv` — repeated stratified cross-validation
+
+**Purpose:** replace a single train/test split with repeated stratified k-fold evaluation.
+
+**Inputs (validated):** a registered dataset, target/feature columns, 3–10 folds, 2–3
+unique seeds, iteration/row caps, bootstrap resamples, and confidence level. Each class
+must have at least the requested number of rows.
+
+**Outputs and metrics:** out-of-fold predictions for every seed (with a `seed` column in
+the predictions artifact), per-fold and per-seed metrics over a shared label universe,
+mean pooled out-of-fold metrics, and deterministic percentile bootstrap CIs. The
+model remains `standard_scaler+logistic_regression`; no model-generated code runs.
+
+**Metric versioning:** `valid_response_rate`, `pairwise_agreement`,
+`modal_choice_share`, `accuracy`, `precision_macro`, `recall_macro`, and `f1_macro` have
+v2 definitions with interval details; prior v1 rows and recorded results remain. New
+condition metrics start at v1. Definitions are inserted lazily by
+`ensure_metric_definitions`.
+
 ## 4. Datasets
 
 - A dataset is a workspace-scoped record with name, version, format, checksum, row
@@ -193,6 +229,9 @@ platform numerics, which are recorded.
 - Missing ground truth / missing metric inputs produce no metric row.
 - Dataset checksum mismatch and path traversal attempts fail safely.
 - Completed run cannot be updated or deleted through the ORM.
-- `llm_stability` uses a scripted provider and never needs internet.
+- `llm_stability` and `llm_condition_replication` use scripted/mock providers in tests and
+  never need internet; condition replication enforces the 60-call cap.
+- Cross-validation tests cover repeated seeds, out-of-fold coverage, deterministic CIs,
+  and labels shared across folds.
 - Security scan: no `eval`, `exec`, `pickle`, or subprocess usage in experiment
   execution paths.

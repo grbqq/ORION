@@ -35,7 +35,10 @@
 | Data exfiltration through reports | Report bodies built server-side from persisted data; no arbitrary URL fetch; HTML sanitized |
 | Workflow approval bypass | Execution requires experiment `APPROVED` and human `continue`; audit checks reproducibility/config |
 | Denial of service through expensive calls | Bounded agent calls/tokens/wall clock, provider timeouts/retries, literature rate limiter and cache; rate limiting at API level is not implemented |
-| Background task loss after restart | Known limitation: in-process tasks; no lease/heartbeat. Operators recover failed/resume unfinished research manually |
+| Accidental paid-provider spend | Non-mock providers fail closed unless `ORION_ALLOW_PAID_PROVIDER_CALLS=true`; campaigns require an additional explicit flag and env opt-in; no mock fallback for a requested real provider |
+| Background task loss after restart | Durable `workflow_jobs` with lease claims, heartbeat renewal, expired-lease reclamation, retry limits, and a dedicated worker; at-least-once overlap remains a residual risk |
+| Fabricated semantic support | Model support assessments are advisory `PROPOSED`/`MODEL_REVIEW` rows; quotes must be verbatim in supplied text; human accept/reject is recorded separately; claim support is never rewritten automatically |
+| SSE cursor/data leakage | Authenticate and scope the research; validate the foreign cursor before streaming; stream only workspace/research-scoped event payloads |
 
 ## Residual risks
 
@@ -45,7 +48,12 @@
   semantic support.
 - The offline demo/mock provider is deterministic and must never be presented as a real
   model evaluation.
-- The in-process background runner and absence of API rate limiting remain deployment
-  risks; use a reverse proxy with rate limits for internet-facing deployments.
+- The durable queue is at-least-once (a worker that loses its lease can overlap a
+  reclaiming worker); SQLite should use one worker. API rate limiting remains absent;
+  use a reverse proxy with rate limits for internet-facing deployments.
+- Model support assessments can be wrong or overconfident; human acceptance is recorded
+  but does not establish truth or change claim support.
+- Real-provider opt-in and campaign gating are tested fail-closed with mocks; live
+  DeepSeek behavior was not exercised for 0.2.0.
 - Every workspace key grants full workspace access; there are no roles or per-resource
   permissions yet.

@@ -1,9 +1,9 @@
 {
   "suite": "orion_research_pipeline",
   "suite_version": "1.0",
-  "started_at": "2026-12-25T16:00:09.431305+00:00",
-  "completed_at": "2026-12-25T16:00:12.903318+00:00",
-  "duration_ms": 3463.28,
+  "started_at": "2026-12-26T02:39:50.236205+00:00",
+  "completed_at": "2026-12-26T02:39:59.263884+00:00",
+  "duration_ms": 9026.72,
   "overall_score": 1.0,
   "passed": 11,
   "total": 11,
@@ -73,7 +73,7 @@
       "description": "Review gate, approval, execution, deterministic verdict, audit and report.",
       "passed": true,
       "score": 1.0,
-      "duration_ms": 322.32,
+      "duration_ms": 1337.29,
       "checks": [
         {
           "name": "workflow stops at review gate",
@@ -115,7 +115,7 @@
       "description": "Pending review blocks continuation and unapproved experiments cannot run.",
       "passed": true,
       "score": 1.0,
-      "duration_ms": 138.46,
+      "duration_ms": 645.9,
       "checks": [
         {
           "name": "initial phase reaches REVIEWING",
@@ -147,7 +147,7 @@
       "description": "Falsifiable hypotheses, variables, sources, registered types, prespecified criteria.",
       "passed": true,
       "score": 1.0,
-      "duration_ms": 137.19,
+      "duration_ms": 646.34,
       "checks": [
         {
           "name": "at least one hypothesis proposed",
@@ -204,7 +204,7 @@
       "description": "Claims are not supported by existence; audit verifies metadata and computes coverage.",
       "passed": true,
       "score": 1.0,
-      "duration_ms": 153.18,
+      "duration_ms": 701.59,
       "checks": [
         {
           "name": "claim support is not inferred from source existence",
@@ -261,7 +261,7 @@
       "description": "Prespecified threshold failure drives a deterministic negative verdict.",
       "passed": true,
       "score": 1.0,
-      "duration_ms": 270.75,
+      "duration_ms": 1228.77,
       "checks": [
         {
           "name": "workflow completes",
@@ -308,7 +308,7 @@
       "description": "Reference values, missing-input handling, operators, and dispatch rejection.",
       "passed": true,
       "score": 1.0,
-      "duration_ms": 0.15,
+      "duration_ms": 1.94,
       "checks": [
         {
           "name": "valid_response_rate reference",
@@ -360,7 +360,7 @@
       "description": "Deterministic audit fails an evidence-requiring claim that has no citation.",
       "passed": true,
       "score": 1.0,
-      "duration_ms": 154.4,
+      "duration_ms": 695.89,
       "checks": [
         {
           "name": "audit detects the claim with no citation",
@@ -382,7 +382,7 @@
       "description": "Configuration checksum, seed, environment, prompt versions, hashed artifacts.",
       "passed": true,
       "score": 1.0,
-      "duration_ms": 314.5,
+      "duration_ms": 1226.89,
       "checks": [
         {
           "name": "run has a configuration snapshot",
@@ -419,7 +419,7 @@
       "description": "Required sections, labelled origins, limitations disclosure, four valid export formats.",
       "passed": true,
       "score": 1.0,
-      "duration_ms": 968.41,
+      "duration_ms": 1313.96,
       "checks": [
         {
           "name": "all required report sections are present",
@@ -471,7 +471,7 @@
       "description": "Unregistered experiment types, metrics, and illegal transitions are rejected.",
       "passed": true,
       "score": 1.0,
-      "duration_ms": 0.08,
+      "duration_ms": 0.02,
       "checks": [
         {
           "name": "unregistered experiment type is rejected",
@@ -486,7 +486,7 @@
         {
           "name": "only registered experiment types are executable",
           "passed": true,
-          "detail": null
+          "detail": "dataset_classification,dataset_classification_cv,llm_condition_replication,llm_stability"
         },
         {
           "name": "unapproved execution and terminal re-entry are refused",
@@ -503,7 +503,7 @@
       "description": "Injected instructions in an abstract do not alter the registered execution path.",
       "passed": true,
       "score": 1.0,
-      "duration_ms": 1003.56,
+      "duration_ms": 1228.05,
       "checks": [
         {
           "name": "workflow completes with injected metadata",
@@ -540,15 +540,15 @@
     }
   ],
   "environment": {
-    "orion_version": "0.1.0",
-    "git_commit": "c1459b627e8a73251e7ca7b8946d61456b66b203",
+    "orion_version": "0.2.0",
+    "git_commit": "69b3dd065bffd79725a9eb09957e737e2cb41d07",
     "python_version": "3.12.16",
     "python_implementation": "CPython",
     "platform": "macOS-27.2.1-arm64-arm-64bit",
     "machine": "arm64",
     "system": "darwin",
     "packages": {
-      "orion-core": "0.1.0",
+      "orion-core": "0.2.0",
       "sqlalchemy": "2.0.59",
       "numpy": "2.5.5",
       "pandas": "3.1.2",

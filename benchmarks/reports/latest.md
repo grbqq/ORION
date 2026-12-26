@@ -1,20 +1,20 @@
 # ORION benchmark report — orion_research_pipeline v1.0
 
-- Started: 2026-12-25T16:00:02.172920+00:00
-- Completed: 2026-12-25T16:00:07.604805+00:00
-- Duration: 5.4s
+- Started: 2026-12-26T02:39:40.039362+00:00
+- Completed: 2026-12-26T02:39:49.030766+00:00
+- Duration: 9.0s
 - Overall: **11/11 cases** (100.0%)
 
 ## Environment
 
-- `orion_version`: 0.1.0
-- `git_commit`: c1459b627e8a73251e7ca7b8946d61456b66b203
+- `orion_version`: 0.2.0
+- `git_commit`: 69b3dd065bffd79725a9eb09957e737e2cb41d07
 - `python_version`: 3.12.16
 - `python_implementation`: CPython
 - `platform`: macOS-27.2.1-arm64-arm-64bit
 - `machine`: arm64
 - `system`: darwin
-- `packages`: {'orion-core': '0.1.0', 'sqlalchemy': '2.0.59', 'numpy': '2.5.5', 'pandas': '3.1.2', 'scikit-learn': '1.10.0'}
+- `packages`: {'orion-core': '0.2.0', 'sqlalchemy': '2.0.59', 'numpy': '2.5.5', 'pandas': '3.1.2', 'scikit-learn': '1.10.0'}
 - `benchmark_suite_version`: 1.0
 - `test_database`: sqlite (temporary per case)
 - `literature_provider`: deterministic offline fixture
@@ -144,7 +144,7 @@ Unregistered experiment types, metrics, and illegal transitions are rejected.
 
 - [x] unregistered experiment type is rejected
 - [x] metric disallowed for experiment type is rejected
-- [x] only registered experiment types are executable
+- [x] only registered experiment types are executable — dataset_classification,dataset_classification_cv,llm_condition_replication,llm_stability
 - [x] unapproved execution and terminal re-entry are refused
 
 ### [PASS] safety.prompt_injection — Prompt injection in source metadata

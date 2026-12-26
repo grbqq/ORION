@@ -109,3 +109,27 @@ The benchmark suite uses temporary SQLite databases, a deterministic literature 
 and the labelled mock provider. It is offline by design. Frontend tests are Vitest unit
 tests; the live browser smoke described in STATUS used a temporary Playwright install not
 committed to the repository.
+
+## 0.2.0 suites and checks
+
+- Durable runtime: `tests/integration/test_workflow_jobs.py` (claim/heartbeat/finish,
+  lease reclaim, exhausted attempts) and API job assertions in
+  `tests/integration/test_workflow_api.py`.
+- SSE: `tests/integration/test_event_stream.py` (cursor replay, tail start, foreign
+  cursor 404 at the route, terminal close) plus frontend `liveStream.test.ts` for parse /
+  merge / reconnect / fallback.
+- Evidence verification: `tests/integration/test_evidence_verification.py` (service,
+  human review, quote checks, superseding, API, cross-workspace) and workflow/report
+  assertions.
+- Experiments: `tests/unit/test_experiment_registry.py`, `test_experiment_runners.py`,
+  `test_agent_experiment_contracts.py`, and API/runner tests; condition-replication API
+  run is covered.
+- Campaign: `tests/integration/test_campaign_harness.py` (scoring, repeatability,
+  accounting, gating, CLI) and the benchmark harness tests.
+- Migrations: `tests/integration/test_migrations.py` asserts both `agent_runs` and
+  `prompt_templates` include `EVIDENCE_VERIFIER`, plus the new tables.
+- Workflow failure redaction: `tests/unit/test_workflow_errors.py`.
+- `uv run --no-sync orion-campaign run --manifest
+  packages/benchmarks/src/orion_benchmarks/manifests/ci-campaign.json
+  --fail-on-failing-profiles` is the CI campaign check; it must not be run with
+  `--allow-paid-providers`.

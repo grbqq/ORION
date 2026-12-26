@@ -109,7 +109,7 @@ Common error codes: `authentication_required` (401), `not_found` (404),
 {
   "status": "ok",
   "service": "ORION",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "environment": "development",
   "timestamp": "2026-12-25T14:22:05.123456Z"
 }
@@ -401,11 +401,13 @@ Semantics enforced by tests:
 
 | Method | Path | Purpose |
 | --- | --- | --- |
-| POST | `/research/{id}/start` | Start (or restart from `DRAFT`/`FAILED`); returns 202 with the research record. Runs in a FastAPI background task. |
+| POST | `/research/{id}/start` | Start (or restart from `DRAFT`/`FAILED`); returns 202 with the research record. Enqueues a durable workflow job. |
 | POST | `/research/{id}/pause` | Request a checkpoint pause; applies at the next stage boundary. |
 | POST | `/research/{id}/resume` | Resume a `PAUSED` workflow; phase is derived from the recorded stage. |
 | POST | `/research/{id}/cancel` | Cancel immediately in non-running states or cooperatively while running. |
 | POST | `/research/{id}/continue` | Continue from `REVIEWING` after all proposed experiments are approved or rejected. |
+| GET | `/research/{id}/jobs` | List durable workflow jobs (phase, status, attempts, lease, worker, error). |
+| GET | `/research/{id}/events/stream` | Authenticated SSE stream of new research events (`after=<event_id>` cursor, heartbeats, ends on terminal status). |
 
 Important errors: `research_not_startable`, `research_not_running`,
 `research_not_paused`, `research_not_reviewing`, `pending_experiment_review`,
@@ -414,8 +416,16 @@ Important errors: `research_not_startable`, `research_not_running`,
 
 The workflow stops at `REVIEWING` / `AWAITING_APPROVAL`; no experiment executes before an
 explicit approval. Pause and cancel are cooperative and are observed at stage
-boundaries. Task rows (`GET /research/{id}/tasks`) and events
-(`GET /research/{id}/events`) expose durable progress.
+boundaries. Task rows (`GET /research/{id}/tasks`), job rows, and events expose durable
+progress. Start/resume/continue persist a job and return before execution; a worker
+(embedded by default, or `orion-worker`) claims it with a lease and recovers crashed
+jobs after lease expiry. Job events (`workflow_job_*`) are recorded in the event
+timeline. The SSE endpoint requires `Authorization: Bearer`; browser `EventSource`
+cannot set that header, so the web client consumes the stream with authenticated fetch
+and sends the newest event id as `after`.
+
+The final outcome of a phase is always reflected in the research status; a job is not a
+second source of truth.
 
 ### Hypotheses, experiments, runs, datasets, artifacts
 
@@ -435,12 +445,20 @@ boundaries. Task rows (`GET /research/{id}/tasks`) and events
 | GET | `/datasets` | List registered workspace datasets. |
 | GET | `/artifacts/{id}` | Download a workspace-scoped artifact. |
 
-Only two experiment types are registered: `llm_stability` and
-`dataset_classification`. Unknown types, arbitrary code, non-allow-listed metrics, and
-invalid parameter combinations are rejected. A completed experiment is immutable; a
-failed experiment can be re-approved and retried. Completed runs record provider/model,
-requested seed, prompt-template version/hash, app version, git commit, environment, and
-artifact SHA-256 values.
+Four experiment types are registered: `llm_stability`, `llm_condition_replication`,
+`dataset_classification`, and `dataset_classification_cv`. Unknown types, arbitrary code,
+non-allow-listed metrics, and invalid parameter combinations are rejected. A completed
+experiment is immutable; a failed experiment can be re-approved and retried. Completed
+runs record provider/model, requested seed, prompt-template version/hash, app version,
+git commit, environment, and artifact SHA-256 values. Metrics are deterministic and now
+include confidence intervals in their `details` where defined; metric definitions are
+versioned (`valid_response_rate` and others have v2 entries while old v1 rows remain).
+
+LLM experiment provider resolution applies to both `llm_stability` and
+`llm_condition_replication`. Verification campaigns and paid-provider gating: non-mock
+providers require `ORION_ALLOW_PAID_PROVIDER_CALLS=true`; the workspace provider list
+exposes this as `paid_provider_calls_allowed`. Provider credentials remain environment
+only. No paid provider call is made by tests or CI.
 
 ### Audit, knowledge graph, reports, and workspace
 
@@ -454,23 +472,43 @@ artifact SHA-256 values.
 | GET | `/reports/{id}/export?format=markdown\|html\|json\|pdf` | Download a report export. |
 | GET | `/overview` | Workspace dashboard counts, status distribution, recent activity and findings. |
 | GET | `/workspace` | Current workspace metadata, including API-key name/prefix (never the secret). |
-| GET | `/providers` | Non-secret provider configurations plus `deepseek_key_configured`. |
+| GET | `/providers` | Non-secret provider configurations plus `deepseek_key_configured` and `paid_provider_calls_allowed`. |
 | PUT | `/providers/default` | Update provider/model and non-secret generation defaults. No credential fields exist. |
 | GET | `/sources` | Cross-research source browser (`research_id`, `q`, pagination). |
+| POST | `/claims/{id}/evidence-verification` | Run the `EVIDENCE_VERIFIER` agent over the claim's citations; creates PROPOSED advisory assessments. |
+| GET | `/claims/{id}/support-assessments` | List claim support assessments (`include_superseded`, pagination). |
+| POST | `/support-assessments/{id}/review` | Human `ACCEPT`/`REJECT` review of a PROPOSED assessment; reviewer and note are stored. |
 
 Audit records use `summary` as a structured object (check counts, evidence coverage,
 experiment completion rate, source verification, model-assistance flag). Model review in
 the workflow is advisory; the manual `POST /research/{id}/audit` endpoint runs the
 deterministic checks and metadata verification.
 
+Evidence Verification 2.0 is a separate semantic layer: each assessment compares one
+cited source's supplied abstract/text with the claim and stores verdict, confidence,
+rationale, optional verified quote, model/agent provenance, and review status. Model
+proposals are `MODEL_REVIEW` and `PROPOSED`; they never rewrite
+`claim.support_status`. Acceptance/rejection is a human decision. A verification batch
+supersedes earlier PROPOSED proposals; original quotes are retained only when verbatim
+in the supplied text. Claims with no citations are rejected with
+`claim_has_no_citations`.
+
+The workflow also runs evidence verification for candidate claims after literature
+analysis and reports assessment counts in the Evidence Assessment section. The manual
+claim endpoint remains available for targeted re-verification.
+
 ### Still not implemented
 
-- Durable external job queue; workflow execution is in-process (FastAPI `BackgroundTasks`).
-  A server restart can leave a `RUNNING` research needing operator recovery.
-- SSE/WebSocket progress streaming; clients poll research, tasks, and events.
-- Rate limiting is configured but not enforced.
+- API-level rate limiting for expensive operations (configured but not enforced).
+- A queue administration API (dead-letter inspection, per-worker metrics, job replay
+  buttons); `orion-worker` and the jobs list cover basic operation.
+- Batch research-wide evidence verification in one request; verification is claim-level
+  (the workflow invokes it for all candidate claims).
+- WebSocket progress; SSE with authenticated fetch is implemented.
 - Claim/citation/evidence write endpoints (the workflow and services create these).
 - Full-text retrieval, PDF ingestion, and citation-sentence extraction.
+- Real-provider campaign execution was not run in the cost-free development
+  environment; non-mock profiles are gated and require explicit opt-in.
 
 ## Example session (implemented endpoints only)
 

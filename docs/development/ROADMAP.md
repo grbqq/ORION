@@ -1,7 +1,10 @@
 # ORION Development Roadmap
 
-> **Execution status:** Phases 0–10 completed for release 0.1.0. See
-> [`STATUS.md`](STATUS.md) for the recorded verification and known limitations.
+> **Execution status:** Phases 0–10 completed for release 0.1.0; the six 0.2.0
+> workstreams (durable runtime, real-model guardrails, Evidence Verification 2.0,
+> Advanced Experiment Lab, live dashboard, benchmark campaigns) are recorded as
+> completed in [`STATUS.md`](STATUS.md). See that file for verification and known
+> limitations.
 
 The roadmap is executed in controlled phases. Each phase ends with tests, static
 analysis, documentation updates, and (when Git is available) a focused commit. A phase
@@ -31,3 +34,18 @@ results recorded in [`STATUS.md`](STATUS.md).
 - Never push to a remote or publish a release.
 - Use Apache-2.0; preserve attribution and third-party license obligations.
 - Keep CPU/RAM usage within the 16 GiB Apple Silicon target; no GPU training.
+
+
+## 0.2.0 workstreams (delivered)
+
+| Workstream | Delivered scope |
+| --- | --- |
+| Durable Research Runtime | `workflow_jobs`, lease/worker lifecycle, recovery, `orion-worker`, jobs API |
+| Real Model Research | Guarded DeepSeek path, paid-call opt-in, new LLM experiment support, provenance |
+| Evidence Verification 2.0 | Source-level support proposals, verbatim quotes, human review, workflow/API/UI/report integration |
+| Advanced Experiment Lab | Condition replication, repeated-stratified CV, CIs, versioned metrics, prompt v2 |
+| Live Research Dashboard | Authenticated SSE, jobs/task progress, logs/artifacts, evidence review, research history |
+| Scientific Benchmark Campaign | Multi-profile manifests, repetitions, scoring/accounting, reports, CLI, gating, CI |
+
+Next (not delivered): API rate limiting, queue admin/worker health, live real-provider
+evaluation, full-text retrieval, broader verification consensus, and RBAC.

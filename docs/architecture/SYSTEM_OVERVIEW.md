@@ -77,9 +77,11 @@ does not import SQLAlchemy, FastAPI, HTTPX, or any provider code.
   `/api/v1/health`, `/api/v1/ready`, and as aliases at `/health` and `/ready`.
 - The initial deployment is **single-workspace per API key**, local single-user,
   PostgreSQL-backed, with artefacts stored on a local filesystem volume.
-- Long-running workflow steps run in an in-process FastAPI background task for the
-  initial release. There is no separate `apps/worker` process, durable queue, lease,
-  or crash-resume guarantee yet; these are explicit limitations, not implied features.
+- Long-running workflow steps are durable `workflow_jobs` executed by a worker with a
+  lease. The API can embed a worker for local use; a dedicated `apps/worker` process
+  (`orion-worker`) is provided and Docker Compose runs it separately. Crash recovery is
+  lease-based and at-least-once; see
+  [Durable Runtime Architecture](DURABLE_RUNTIME_ARCHITECTURE.md).
 - No Redis, Kafka, Kubernetes, or graph database is used. PostgreSQL is the source of
   truth; NetworkX builds transient graph analyses from relational data.
 - No arbitrary model-generated code is executed. Only registered experiment

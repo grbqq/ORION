@@ -58,3 +58,21 @@ actually executed; record the date, environment, and result.
 - [ ] Tag created only after the above; do not push to a remote from this environment
       unless the maintainer explicitly authorizes it.
 - [ ] Publish notes with test, benchmark, and known-issue summary.
+
+## 0.2.0 release additions
+
+- Migration head includes `workflow_jobs`, evidence assessments, and the
+  `EVIDENCE_VERIFIER` constraint updates for both `agent_runs` and `prompt_templates`;
+  verify `alembic upgrade head` on SQLite and PostgreSQL (migration tests).
+- Run backend suite + coverage, Ruff/format, mypy, and `pip-audit` with the documented
+  advisory ignore.
+- Run benchmark (11/11) and stable CI campaign (22/22); do not enable paid provider flags.
+- Run frontend `npm run typecheck`, `lint`, tests (85), build, and audit.
+- Confirm `/providers` reports `paid_provider_calls_allowed=false` by default and that
+  DeepSeek stays blocked without the env opt-in.
+- Verify worker path: API inline worker path is tested; the dedicated worker CLI and
+  Compose worker service should be smoke-tested in a real deployment before claiming
+  Compose runtime.
+- Verify no real credentials are present in repo/history; `.env.example` remains blank of
+  secrets.
+- Regenerate `benchmarks/reports/latest.*` and campaign reports after version changes.

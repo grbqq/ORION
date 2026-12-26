@@ -30,10 +30,14 @@ All orchestration (ordering, approval gates, retries, cancellation) belongs to
 | `EXPERIMENT_DESIGNER` | Hypotheses, list of **registered** experiment types and allowed parameters, available datasets | `ExperimentDesignOutput`: one protocol per hypothesis referencing a registered type and validated parameters | `Experiment` (`PROPOSED`) + `ExperimentConfiguration` snapshot |
 | `RESEARCH_ANALYST` | Deterministic evaluation results and hypothesis verdicts | `ResearchAnalysisOutput`: interpretation strictly grounded in supplied numbers, limitations, no new statistics | Analysis summary; cannot change hypothesis status |
 | `AUDITOR` | Persisted research record, deterministic audit findings | `AuditReviewOutput`: advisory concerns with severity and rationale | Advisory `AuditFinding` rows marked `model_review` |
+| `EVIDENCE_VERIFIER` | One claim plus cited sources' supplied metadata/abstracts | `EvidenceVerificationOutput`: per-source support verdict, confidence, rationale, optional quote, summary | Advisory `claim_support_assessments` (PROPOSED, `MODEL_REVIEW`), supersetting prior proposals |
 | `REPORT_WRITER` | Persisted report facts, sources, results, audit summary | `ReportNarrativeOutput`: abstract/executive narrative | Report sections marked `model_generated` |
 
 The experiment-approval gate and deterministic evaluation are **not** agents. They are
-ordinary code paths. A model cannot approve or run an experiment.
+ordinary code paths. A model cannot approve or run an experiment. The
+`EVIDENCE_VERIFIER` prompt lives in `orion_agents.evidence` and is supplied as a custom
+prompt mapping so it remains separable from the orchestration roles in
+`PROMPT_BY_ROLE`; its proposals are human-reviewable and never rewrite claim support.
 
 ## 3. Agent runtime contract
 

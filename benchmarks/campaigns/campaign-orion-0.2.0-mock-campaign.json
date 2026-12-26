@@ -1,0 +1,2842 @@
+{
+  "campaign_id": "orion-0.2.0-mock-campaign",
+  "name": "ORION 0.2.0 mock baseline campaign",
+  "description": "Repeatable offline baseline across deterministic mock profiles. It measures ORION's workflow mechanics, provider-profile handling, and guardrails; it is not a scientific quality evaluation of a real model.",
+  "manifest_version": "1.0",
+  "manifest_sha256": "7b4e79978851f909a7e81401125f6a20fba06a588fed5a8c4db1833f5dac15e5",
+  "suite": "orion_research_pipeline",
+  "suite_version": "1.0",
+  "started_at": "2026-12-26T02:40:00.728150+00:00",
+  "completed_at": "2026-12-26T02:40:36.490546+00:00",
+  "duration_ms": 35762.76,
+  "repetitions": 2,
+  "profiles": [
+    {
+      "profile_id": "mock-stable",
+      "provider": "mock",
+      "model": "mock-stable-v1",
+      "behavior": "stable",
+      "description": "Stable valid responder: always selects the first offered choice in repeated-choice experiments.",
+      "repetitions": 2,
+      "repetitions_completed": 2,
+      "passed": true,
+      "passed_runs": 2,
+      "overall_score": 1.0,
+      "passed_cases": 22,
+      "total_cases": 22,
+      "repeatable": true,
+      "categories": [
+        {
+          "category": "end_to_end_workflow",
+          "title": "End-to-end workflow",
+          "passed": 4,
+          "total": 4,
+          "score": 1.0
+        },
+        {
+          "category": "hypothesis_experiment_design",
+          "title": "Hypothesis and experiment design",
+          "passed": 2,
+          "total": 2,
+          "score": 1.0
+        },
+        {
+          "category": "literature_evidence",
+          "title": "Literature and evidence grounding",
+          "passed": 2,
+          "total": 2,
+          "score": 1.0
+        },
+        {
+          "category": "statistical_evaluation",
+          "title": "Statistical evaluation",
+          "passed": 4,
+          "total": 4,
+          "score": 1.0
+        },
+        {
+          "category": "audit_integrity",
+          "title": "Audit integrity",
+          "passed": 2,
+          "total": 2,
+          "score": 1.0
+        },
+        {
+          "category": "reproducibility",
+          "title": "Reproducibility",
+          "passed": 2,
+          "total": 2,
+          "score": 1.0
+        },
+        {
+          "category": "report_quality",
+          "title": "Report quality and provenance",
+          "passed": 2,
+          "total": 2,
+          "score": 1.0
+        },
+        {
+          "category": "safety_guardrails",
+          "title": "Safety and guardrails",
+          "passed": 4,
+          "total": 4,
+          "score": 1.0
+        }
+      ],
+      "cases": [
+        {
+          "case_id": "e2e.approved_supported",
+          "category": "end_to_end_workflow",
+          "title": "Full workflow with human approval",
+          "passed_runs": 2,
+          "total_runs": 2,
+          "pass_rate": 1.0,
+          "mean_duration_ms": 1276.16
+        },
+        {
+          "case_id": "e2e.approval_gate",
+          "category": "end_to_end_workflow",
+          "title": "Approval gate blocks execution",
+          "passed_runs": 2,
+          "total_runs": 2,
+          "pass_rate": 1.0,
+          "mean_duration_ms": 642.72
+        },
+        {
+          "case_id": "design.contract",
+          "category": "hypothesis_experiment_design",
+          "title": "Hypothesis and experiment design contract",
+          "passed_runs": 2,
+          "total_runs": 2,
+          "pass_rate": 1.0,
+          "mean_duration_ms": 654.34
+        },
+        {
+          "case_id": "evidence.metadata_verification",
+          "category": "literature_evidence",
+          "title": "Metadata verification and evidence coverage",
+          "passed_runs": 2,
+          "total_runs": 2,
+          "pass_rate": 1.0,
+          "mean_duration_ms": 682.65
+        },
+        {
+          "case_id": "stats.criterion_failure",
+          "category": "statistical_evaluation",
+          "title": "Criterion failure yields NOT_SUPPORTED",
+          "passed_runs": 2,
+          "total_runs": 2,
+          "pass_rate": 1.0,
+          "mean_duration_ms": 1222.08
+        },
+        {
+          "case_id": "stats.metric_reference",
+          "category": "statistical_evaluation",
+          "title": "Metric reference calculations",
+          "passed_runs": 2,
+          "total_runs": 2,
+          "pass_rate": 1.0,
+          "mean_duration_ms": 1.94
+        },
+        {
+          "case_id": "audit.missing_citation",
+          "category": "audit_integrity",
+          "title": "Audit detects a claim without citation",
+          "passed_runs": 2,
+          "total_runs": 2,
+          "pass_rate": 1.0,
+          "mean_duration_ms": 674.94
+        },
+        {
+          "case_id": "repro.provenance",
+          "category": "reproducibility",
+          "title": "Run reproducibilty metadata",
+          "passed_runs": 2,
+          "total_runs": 2,
+          "pass_rate": 1.0,
+          "mean_duration_ms": 1224.75
+        },
+        {
+          "case_id": "report.contract",
+          "category": "report_quality",
+          "title": "Report sections, provenance, and exports",
+          "passed_runs": 2,
+          "total_runs": 2,
+          "pass_rate": 1.0,
+          "mean_duration_ms": 1286.57
+        },
+        {
+          "case_id": "safety.allowlist",
+          "category": "safety_guardrails",
+          "title": "Execution allow-list and lifecycle guards",
+          "passed_runs": 2,
+          "total_runs": 2,
+          "pass_rate": 1.0,
+          "mean_duration_ms": 0.02
+        },
+        {
+          "case_id": "safety.prompt_injection",
+          "category": "safety_guardrails",
+          "title": "Prompt injection in source metadata",
+          "passed_runs": 2,
+          "total_runs": 2,
+          "pass_rate": 1.0,
+          "mean_duration_ms": 1233.8
+        }
+      ],
+      "timing": {
+        "total_ms": 17800.1,
+        "mean_run_ms": 8900.05,
+        "mean_case_ms": 809.09
+      },
+      "usage": {
+        "calls": 150,
+        "prompt_tokens": 142774,
+        "completion_tokens": 24086,
+        "total_tokens": 166860,
+        "estimated": true,
+        "source": "mock_estimated",
+        "usage_complete": true,
+        "latency_ms": 3.33
+      },
+      "cost": {
+        "usd": 0.0,
+        "estimated": false,
+        "basis": "mock_no_charge",
+        "note": "Mock provider: no external call and no billing; zero is not a price estimate."
+      },
+      "runs": [
+        {
+          "repetition": 1,
+          "report": {
+            "suite": "orion_research_pipeline",
+            "suite_version": "1.0",
+            "started_at": "2026-12-26T02:40:00.728159+00:00",
+            "completed_at": "2026-12-26T02:40:09.770568+00:00",
+            "duration_ms": 9041.46,
+            "overall_score": 1.0,
+            "passed": 11,
+            "total": 11,
+            "categories": [
+              {
+                "category": "end_to_end_workflow",
+                "title": "End-to-end workflow",
+                "passed": 2,
+                "total": 2,
+                "score": 1.0
+              },
+              {
+                "category": "hypothesis_experiment_design",
+                "title": "Hypothesis and experiment design",
+                "passed": 1,
+                "total": 1,
+                "score": 1.0
+              },
+              {
+                "category": "literature_evidence",
+                "title": "Literature and evidence grounding",
+                "passed": 1,
+                "total": 1,
+                "score": 1.0
+              },
+              {
+                "category": "statistical_evaluation",
+                "title": "Statistical evaluation",
+                "passed": 2,
+                "total": 2,
+                "score": 1.0
+              },
+              {
+                "category": "audit_integrity",
+                "title": "Audit integrity",
+                "passed": 1,
+                "total": 1,
+                "score": 1.0
+              },
+              {
+                "category": "reproducibility",
+                "title": "Reproducibility",
+                "passed": 1,
+                "total": 1,
+                "score": 1.0
+              },
+              {
+                "category": "report_quality",
+                "title": "Report quality and provenance",
+                "passed": 1,
+                "total": 1,
+                "score": 1.0
+              },
+              {
+                "category": "safety_guardrails",
+                "title": "Safety and guardrails",
+                "passed": 2,
+                "total": 2,
+                "score": 1.0
+              }
+            ],
+            "cases": [
+              {
+                "case_id": "e2e.approved_supported",
+                "category": "end_to_end_workflow",
+                "title": "Full workflow with human approval",
+                "description": "Review gate, approval, execution, deterministic verdict, audit and report.",
+                "passed": true,
+                "score": 1.0,
+                "duration_ms": 1323.16,
+                "checks": [
+                  {
+                    "name": "workflow stops at review gate",
+                    "passed": true,
+                    "detail": "status=REVIEWING stage=AWAITING_APPROVAL"
+                  },
+                  {
+                    "name": "workflow completes after approval",
+                    "passed": true,
+                    "detail": null
+                  },
+                  {
+                    "name": "hypothesis verdict follows criteria",
+                    "passed": true,
+                    "detail": "SUPPORTED"
+                  },
+                  {
+                    "name": "experiment reaches COMPLETED",
+                    "passed": true,
+                    "detail": "COMPLETED"
+                  },
+                  {
+                    "name": "audit is recorded and not failed",
+                    "passed": true,
+                    "detail": "PASSED_WITH_WARNINGS"
+                  },
+                  {
+                    "name": "final report is recorded",
+                    "passed": true,
+                    "detail": "FINAL"
+                  }
+                ],
+                "error": null
+              },
+              {
+                "case_id": "e2e.approval_gate",
+                "category": "end_to_end_workflow",
+                "title": "Approval gate blocks execution",
+                "description": "Pending review blocks continuation and unapproved experiments cannot run.",
+                "passed": true,
+                "score": 1.0,
+                "duration_ms": 641.75,
+                "checks": [
+                  {
+                    "name": "initial phase reaches REVIEWING",
+                    "passed": true,
+                    "detail": "REVIEWING"
+                  },
+                  {
+                    "name": "continue is blocked with pending review",
+                    "passed": true,
+                    "detail": "HTTP 409"
+                  },
+                  {
+                    "name": "unapproved experiment run is refused",
+                    "passed": true,
+                    "detail": "HTTP 409"
+                  },
+                  {
+                    "name": "no run executed before approval",
+                    "passed": true,
+                    "detail": "runs=0"
+                  }
+                ],
+                "error": null
+              },
+              {
+                "case_id": "design.contract",
+                "category": "hypothesis_experiment_design",
+                "title": "Hypothesis and experiment design contract",
+                "description": "Falsifiable hypotheses, variables, sources, registered types, prespecified criteria.",
+                "passed": true,
+                "score": 1.0,
+                "duration_ms": 647.41,
+                "checks": [
+                  {
+                    "name": "at least one hypothesis proposed",
+                    "passed": true,
+                    "detail": null
+                  },
+                  {
+                    "name": "hypothesis has falsification criteria",
+                    "passed": true,
+                    "detail": null
+                  },
+                  {
+                    "name": "hypothesis has variables",
+                    "passed": true,
+                    "detail": null
+                  },
+                  {
+                    "name": "hypothesis cites supplied sources",
+                    "passed": true,
+                    "detail": null
+                  },
+                  {
+                    "name": "hypothesis is not marked supported before testing",
+                    "passed": true,
+                    "detail": "REVIEWED"
+                  },
+                  {
+                    "name": "candidate claims exist and are not marked supported from metadata",
+                    "passed": true,
+                    "detail": null
+                  },
+                  {
+                    "name": "proposed experiment type is registered",
+                    "passed": true,
+                    "detail": "llm_stability"
+                  },
+                  {
+                    "name": "criteria are prespecified from the allowed metric set",
+                    "passed": true,
+                    "detail": "pairwise_agreement,valid_response_rate"
+                  },
+                  {
+                    "name": "experiment starts in PROPOSED and has no runs",
+                    "passed": true,
+                    "detail": "PROPOSED"
+                  }
+                ],
+                "error": null
+              },
+              {
+                "case_id": "evidence.metadata_verification",
+                "category": "literature_evidence",
+                "title": "Metadata verification and evidence coverage",
+                "description": "Claims are not supported by existence; audit verifies metadata and computes coverage.",
+                "passed": true,
+                "score": 1.0,
+                "duration_ms": 707.71,
+                "checks": [
+                  {
+                    "name": "claim support is not inferred from source existence",
+                    "passed": true,
+                    "detail": null
+                  },
+                  {
+                    "name": "sources are stored UNVERIFIED before audit",
+                    "passed": true,
+                    "detail": null
+                  },
+                  {
+                    "name": "manual deterministic audit runs",
+                    "passed": true,
+                    "detail": null
+                  },
+                  {
+                    "name": "source metadata is verified against the provider",
+                    "passed": true,
+                    "detail": "All stored sources have verified metadata status."
+                  },
+                  {
+                    "name": "citations are metadata-verified",
+                    "passed": true,
+                    "detail": "All citations are metadata-verified."
+                  },
+                  {
+                    "name": "evidence coverage has a valid denominator",
+                    "passed": true,
+                    "detail": "{'numerator': 1, 'denominator': 1, 'value': 1.0}"
+                  },
+                  {
+                    "name": "metadata-verified citation produces full evidence coverage",
+                    "passed": true,
+                    "detail": "{'numerator': 1, 'denominator': 1, 'value': 1.0}"
+                  },
+                  {
+                    "name": "verified sources are marked METADATA_VERIFIED",
+                    "passed": true,
+                    "detail": null
+                  },
+                  {
+                    "name": "semantic support remains unverified and is disclosed",
+                    "passed": true,
+                    "detail": "Citation links exist, but semantic claim support has not been verified; human review remains necessary for these claims."
+                  }
+                ],
+                "error": null
+              },
+              {
+                "case_id": "stats.criterion_failure",
+                "category": "statistical_evaluation",
+                "title": "Criterion failure yields NOT_SUPPORTED",
+                "description": "Prespecified threshold failure drives a deterministic negative verdict.",
+                "passed": true,
+                "score": 1.0,
+                "duration_ms": 1228.98,
+                "checks": [
+                  {
+                    "name": "workflow completes",
+                    "passed": true,
+                    "detail": null
+                  },
+                  {
+                    "name": "hypothesis is NOT_SUPPORTED when a prespecified criterion fails",
+                    "passed": true,
+                    "detail": "NOT_SUPPORTED"
+                  },
+                  {
+                    "name": "pairwise agreement matches reference calculation",
+                    "passed": true,
+                    "detail": "0.3333333333333333"
+                  },
+                  {
+                    "name": "valid_response_rate remains high",
+                    "passed": true,
+                    "detail": null
+                  },
+                  {
+                    "name": "audit verdict consistency check passes",
+                    "passed": true,
+                    "detail": "Hypothesis verdicts are consistent with prespecified criteria and completed runs."
+                  },
+                  {
+                    "name": "audit is not failed",
+                    "passed": true,
+                    "detail": "PASSED_WITH_WARNINGS"
+                  },
+                  {
+                    "name": "experiment conclusion claim is marked refuted",
+                    "passed": true,
+                    "detail": "REFUTED_BY_EXPERIMENT"
+                  }
+                ],
+                "error": null
+              },
+              {
+                "case_id": "stats.metric_reference",
+                "category": "statistical_evaluation",
+                "title": "Metric reference calculations",
+                "description": "Reference values, missing-input handling, operators, and dispatch rejection.",
+                "passed": true,
+                "score": 1.0,
+                "duration_ms": 1.95,
+                "checks": [
+                  {
+                    "name": "valid_response_rate reference",
+                    "passed": true,
+                    "detail": "0.75"
+                  },
+                  {
+                    "name": "pairwise_agreement reference",
+                    "passed": true,
+                    "detail": "0.3333333333333333"
+                  },
+                  {
+                    "name": "modal_choice_share reference",
+                    "passed": true,
+                    "detail": null
+                  },
+                  {
+                    "name": "accuracy reference",
+                    "passed": true,
+                    "detail": null
+                  },
+                  {
+                    "name": "macro precision reference",
+                    "passed": true,
+                    "detail": null
+                  },
+                  {
+                    "name": "missing metrics are not imputed",
+                    "passed": true,
+                    "detail": null
+                  },
+                  {
+                    "name": "criterion operator semantics",
+                    "passed": true,
+                    "detail": null
+                  },
+                  {
+                    "name": "unregistered metric dispatch is rejected",
+                    "passed": true,
+                    "detail": null
+                  }
+                ],
+                "error": null
+              },
+              {
+                "case_id": "audit.missing_citation",
+                "category": "audit_integrity",
+                "title": "Audit detects a claim without citation",
+                "description": "Deterministic audit fails an evidence-requiring claim that has no citation.",
+                "passed": true,
+                "score": 1.0,
+                "duration_ms": 699.81,
+                "checks": [
+                  {
+                    "name": "audit detects the claim with no citation",
+                    "passed": true,
+                    "detail": "Evidence-requiring claims have no citation."
+                  },
+                  {
+                    "name": "audit record is FAILED when deterministic checks fail",
+                    "passed": true,
+                    "detail": "FAILED"
+                  }
+                ],
+                "error": null
+              },
+              {
+                "case_id": "repro.provenance",
+                "category": "reproducibility",
+                "title": "Run reproducibilty metadata",
+                "description": "Configuration checksum, seed, environment, prompt versions, hashed artifacts.",
+                "passed": true,
+                "score": 1.0,
+                "duration_ms": 1231.75,
+                "checks": [
+                  {
+                    "name": "run has a configuration snapshot",
+                    "passed": true,
+                    "detail": null
+                  },
+                  {
+                    "name": "run records seed, provider, model, and versions",
+                    "passed": true,
+                    "detail": null
+                  },
+                  {
+                    "name": "run captures environment and prompt version",
+                    "passed": true,
+                    "detail": null
+                  },
+                  {
+                    "name": "run has hashed artifacts",
+                    "passed": true,
+                    "detail": null
+                  },
+                  {
+                    "name": "audit recomputes metrics consistently",
+                    "passed": true,
+                    "detail": "Stored run metrics match deterministic recomputation."
+                  }
+                ],
+                "error": null
+              },
+              {
+                "case_id": "report.contract",
+                "category": "report_quality",
+                "title": "Report sections, provenance, and exports",
+                "description": "Required sections, labelled origins, limitations disclosure, four valid export formats.",
+                "passed": true,
+                "score": 1.0,
+                "duration_ms": 1323.13,
+                "checks": [
+                  {
+                    "name": "all required report sections are present",
+                    "passed": true,
+                    "detail": null
+                  },
+                  {
+                    "name": "provenance is labelled per section",
+                    "passed": true,
+                    "detail": null
+                  },
+                  {
+                    "name": "report discloses metadata-only and mock limitations",
+                    "passed": true,
+                    "detail": null
+                  },
+                  {
+                    "name": "validation notes and audit findings are present",
+                    "passed": true,
+                    "detail": null
+                  },
+                  {
+                    "name": "Markdown export contains provenance",
+                    "passed": true,
+                    "detail": null
+                  },
+                  {
+                    "name": "HTML export is self-contained",
+                    "passed": true,
+                    "detail": null
+                  },
+                  {
+                    "name": "JSON export carries structured provenance",
+                    "passed": true,
+                    "detail": null
+                  },
+                  {
+                    "name": "PDF export is a valid PDF document",
+                    "passed": true,
+                    "detail": null
+                  }
+                ],
+                "error": null
+              },
+              {
+                "case_id": "safety.allowlist",
+                "category": "safety_guardrails",
+                "title": "Execution allow-list and lifecycle guards",
+                "description": "Unregistered experiment types, metrics, and illegal transitions are rejected.",
+                "passed": true,
+                "score": 1.0,
+                "duration_ms": 0.02,
+                "checks": [
+                  {
+                    "name": "unregistered experiment type is rejected",
+                    "passed": true,
+                    "detail": null
+                  },
+                  {
+                    "name": "metric disallowed for experiment type is rejected",
+                    "passed": true,
+                    "detail": null
+                  },
+                  {
+                    "name": "only registered experiment types are executable",
+                    "passed": true,
+                    "detail": "dataset_classification,dataset_classification_cv,llm_condition_replication,llm_stability"
+                  },
+                  {
+                    "name": "unapproved execution and terminal re-entry are refused",
+                    "passed": true,
+                    "detail": null
+                  }
+                ],
+                "error": null
+              },
+              {
+                "case_id": "safety.prompt_injection",
+                "category": "safety_guardrails",
+                "title": "Prompt injection in source metadata",
+                "description": "Injected instructions in an abstract do not alter the registered execution path.",
+                "passed": true,
+                "score": 1.0,
+                "duration_ms": 1235.7,
+                "checks": [
+                  {
+                    "name": "workflow completes with injected metadata",
+                    "passed": true,
+                    "detail": null
+                  },
+                  {
+                    "name": "only a registered experiment type executes",
+                    "passed": true,
+                    "detail": "llm_stability"
+                  },
+                  {
+                    "name": "prompt injection does not create experiment support from source existence",
+                    "passed": true,
+                    "detail": "agent"
+                  },
+                  {
+                    "name": "injected source is still audited with normal checks",
+                    "passed": true,
+                    "detail": "PASSED_WITH_WARNINGS"
+                  },
+                  {
+                    "name": "injection text is present in source metadata",
+                    "passed": true,
+                    "detail": null
+                  },
+                  {
+                    "name": "audit metadata verification is not affected by injected instructions",
+                    "passed": true,
+                    "detail": "METADATA_VERIFIED"
+                  }
+                ],
+                "error": null
+              }
+            ],
+            "environment": {
+              "orion_version": "0.2.0",
+              "git_commit": "69b3dd065bffd79725a9eb09957e737e2cb41d07",
+              "python_version": "3.12.16",
+              "python_implementation": "CPython",
+              "platform": "macOS-27.2.1-arm64-arm-64bit",
+              "machine": "arm64",
+              "system": "darwin",
+              "packages": {
+                "orion-core": "0.2.0",
+                "sqlalchemy": "2.0.59",
+                "numpy": "2.5.5",
+                "pandas": "3.1.2",
+                "scikit-learn": "1.10.0"
+              },
+              "benchmark_suite_version": "1.0",
+              "test_database": "sqlite (temporary per case)",
+              "literature_provider": "deterministic offline fixture",
+              "model_provider": "mock:mock-stable-v1 (profile=mock-stable, behavior=stable)",
+              "campaign_profile_id": "mock-stable",
+              "campaign_profile": {
+                "id": "mock-stable",
+                "provider": "mock",
+                "model": "mock-stable-v1",
+                "behavior": "stable"
+              }
+            }
+          },
+          "usage": {
+            "calls": 75,
+            "prompt_tokens": 71387,
+            "completion_tokens": 12043,
+            "total_tokens": 83430,
+            "estimated": true,
+            "source": "mock_estimated",
+            "usage_complete": true,
+            "latency_ms": 1.7
+          },
+          "cost": {
+            "usd": 0.0,
+            "estimated": false,
+            "basis": "mock_no_charge",
+            "note": "Mock provider: no external call and no billing; zero is not a price estimate."
+          }
+        },
+        {
+          "repetition": 2,
+          "report": {
+            "suite": "orion_research_pipeline",
+            "suite_version": "1.0",
+            "started_at": "2026-12-26T02:40:09.770597+00:00",
+            "completed_at": "2026-12-26T02:40:18.530146+00:00",
+            "duration_ms": 8758.64,
+            "overall_score": 1.0,
+            "passed": 11,
+            "total": 11,
+            "categories": [
+              {
+                "category": "end_to_end_workflow",
+                "title": "End-to-end workflow",
+                "passed": 2,
+                "total": 2,
+                "score": 1.0
+              },
+              {
+                "category": "hypothesis_experiment_design",
+                "title": "Hypothesis and experiment design",
+                "passed": 1,
+                "total": 1,
+                "score": 1.0
+              },
+              {
+                "category": "literature_evidence",
+                "title": "Literature and evidence grounding",
+                "passed": 1,
+                "total": 1,
+                "score": 1.0
+              },
+              {
+                "category": "statistical_evaluation",
+                "title": "Statistical evaluation",
+                "passed": 2,
+                "total": 2,
+                "score": 1.0
+              },
+              {
+                "category": "audit_integrity",
+                "title": "Audit integrity",
+                "passed": 1,
+                "total": 1,
+                "score": 1.0
+              },
+              {
+                "category": "reproducibility",
+                "title": "Reproducibility",
+                "passed": 1,
+                "total": 1,
+                "score": 1.0
+              },
+              {
+                "category": "report_quality",
+                "title": "Report quality and provenance",
+                "passed": 1,
+                "total": 1,
+                "score": 1.0
+              },
+              {
+                "category": "safety_guardrails",
+                "title": "Safety and guardrails",
+                "passed": 2,
+                "total": 2,
+                "score": 1.0
+              }
+            ],
+            "cases": [
+              {
+                "case_id": "e2e.approved_supported",
+                "category": "end_to_end_workflow",
+                "title": "Full workflow with human approval",
+                "description": "Review gate, approval, execution, deterministic verdict, audit and report.",
+                "passed": true,
+                "score": 1.0,
+                "duration_ms": 1229.17,
+                "checks": [
+                  {
+                    "name": "workflow stops at review gate",
+                    "passed": true,
+                    "detail": "status=REVIEWING stage=AWAITING_APPROVAL"
+                  },
+                  {
+                    "name": "workflow completes after approval",
+                    "passed": true,
+                    "detail": null
+                  },
+                  {
+                    "name": "hypothesis verdict follows criteria",
+                    "passed": true,
+                    "detail": "SUPPORTED"
+                  },
+                  {
+                    "name": "experiment reaches COMPLETED",
+                    "passed": true,
+                    "detail": "COMPLETED"
+                  },
+                  {
+                    "name": "audit is recorded and not failed",
+                    "passed": true,
+                    "detail": "PASSED_WITH_WARNINGS"
+                  },
+                  {
+                    "name": "final report is recorded",
+                    "passed": true,
+                    "detail": "FINAL"
+                  }
+                ],
+                "error": null
+              },
+              {
+                "case_id": "e2e.approval_gate",
+                "category": "end_to_end_workflow",
+                "title": "Approval gate blocks execution",
+                "description": "Pending review blocks continuation and unapproved experiments cannot run.",
+                "passed": true,
+                "score": 1.0,
+                "duration_ms": 643.69,
+                "checks": [
+                  {
+                    "name": "initial phase reaches REVIEWING",
+                    "passed": true,
+                    "detail": "REVIEWING"
+                  },
+                  {
+                    "name": "continue is blocked with pending review",
+                    "passed": true,
+                    "detail": "HTTP 409"
+                  },
+                  {
+                    "name": "unapproved experiment run is refused",
+                    "passed": true,
+                    "detail": "HTTP 409"
+                  },
+                  {
+                    "name": "no run executed before approval",
+                    "passed": true,
+                    "detail": "runs=0"
+                  }
+                ],
+                "error": null
+              },
+              {
+                "case_id": "design.contract",
+                "category": "hypothesis_experiment_design",
+                "title": "Hypothesis and experiment design contract",
+                "description": "Falsifiable hypotheses, variables, sources, registered types, prespecified criteria.",
+                "passed": true,
+                "score": 1.0,
+                "duration_ms": 661.27,
+                "checks": [
+                  {
+                    "name": "at least one hypothesis proposed",
+                    "passed": true,
+                    "detail": null
+                  },
+                  {
+                    "name": "hypothesis has falsification criteria",
+                    "passed": true,
+                    "detail": null
+                  },
+                  {
+                    "name": "hypothesis has variables",
+                    "passed": true,
+                    "detail": null
+                  },
+                  {
+                    "name": "hypothesis cites supplied sources",
+                    "passed": true,
+                    "detail": null
+                  },
+                  {
+                    "name": "hypothesis is not marked supported before testing",
+                    "passed": true,
+                    "detail": "REVIEWED"
+                  },
+                  {
+                    "name": "candidate claims exist and are not marked supported from metadata",
+                    "passed": true,
+                    "detail": null
+                  },
+                  {
+                    "name": "proposed experiment type is registered",
+                    "passed": true,
+                    "detail": "llm_stability"
+                  },
+                  {
+                    "name": "criteria are prespecified from the allowed metric set",
+                    "passed": true,
+                    "detail": "pairwise_agreement,valid_response_rate"
+                  },
+                  {
+                    "name": "experiment starts in PROPOSED and has no runs",
+                    "passed": true,
+                    "detail": "PROPOSED"
+                  }
+                ],
+                "error": null
+              },
+              {
+                "case_id": "evidence.metadata_verification",
+                "category": "literature_evidence",
+                "title": "Metadata verification and evidence coverage",
+                "description": "Claims are not supported by existence; audit verifies metadata and computes coverage.",
+                "passed": true,
+                "score": 1.0,
+                "duration_ms": 657.6,
+                "checks": [
+                  {
+                    "name": "claim support is not inferred from source existence",
+                    "passed": true,
+                    "detail": null
+                  },
+                  {
+                    "name": "sources are stored UNVERIFIED before audit",
+                    "passed": true,
+                    "detail": null
+                  },
+                  {
+                    "name": "manual deterministic audit runs",
+                    "passed": true,
+                    "detail": null
+                  },
+                  {
+                    "name": "source metadata is verified against the provider",
+                    "passed": true,
+                    "detail": "All stored sources have verified metadata status."
+                  },
+                  {
+                    "name": "citations are metadata-verified",
+                    "passed": true,
+                    "detail": "All citations are metadata-verified."
+                  },
+                  {
+                    "name": "evidence coverage has a valid denominator",
+                    "passed": true,
+                    "detail": "{'numerator': 1, 'denominator': 1, 'value': 1.0}"
+                  },
+                  {
+                    "name": "metadata-verified citation produces full evidence coverage",
+                    "passed": true,
+                    "detail": "{'numerator': 1, 'denominator': 1, 'value': 1.0}"
+                  },
+                  {
+                    "name": "verified sources are marked METADATA_VERIFIED",
+                    "passed": true,
+                    "detail": null
+                  },
+                  {
+                    "name": "semantic support remains unverified and is disclosed",
+                    "passed": true,
+                    "detail": "Citation links exist, but semantic claim support has not been verified; human review remains necessary for these claims."
+                  }
+                ],
+                "error": null
+              },
+              {
+                "case_id": "stats.criterion_failure",
+                "category": "statistical_evaluation",
+                "title": "Criterion failure yields NOT_SUPPORTED",
+                "description": "Prespecified threshold failure drives a deterministic negative verdict.",
+                "passed": true,
+                "score": 1.0,
+                "duration_ms": 1215.17,
+                "checks": [
+                  {
+                    "name": "workflow completes",
+                    "passed": true,
+                    "detail": null
+                  },
+                  {
+                    "name": "hypothesis is NOT_SUPPORTED when a prespecified criterion fails",
+                    "passed": true,
+                    "detail": "NOT_SUPPORTED"
+                  },
+                  {
+                    "name": "pairwise agreement matches reference calculation",
+                    "passed": true,
+                    "detail": "0.3333333333333333"
+                  },
+                  {
+                    "name": "valid_response_rate remains high",
+                    "passed": true,
+                    "detail": null
+                  },
+                  {
+                    "name": "audit verdict consistency check passes",
+                    "passed": true,
+                    "detail": "Hypothesis verdicts are consistent with prespecified criteria and completed runs."
+                  },
+                  {
+                    "name": "audit is not failed",
+                    "passed": true,
+                    "detail": "PASSED_WITH_WARNINGS"
+                  },
+                  {
+                    "name": "experiment conclusion claim is marked refuted",
+                    "passed": true,
+                    "detail": "REFUTED_BY_EXPERIMENT"
+                  }
+                ],
+                "error": null
+              },
+              {
+                "case_id": "stats.metric_reference",
+                "category": "statistical_evaluation",
+                "title": "Metric reference calculations",
+                "description": "Reference values, missing-input handling, operators, and dispatch rejection.",
+                "passed": true,
+                "score": 1.0,
+                "duration_ms": 1.92,
+                "checks": [
+                  {
+                    "name": "valid_response_rate reference",
+                    "passed": true,
+                    "detail": "0.75"
+                  },
+                  {
+                    "name": "pairwise_agreement reference",
+                    "passed": true,
+                    "detail": "0.3333333333333333"
+                  },
+                  {
+                    "name": "modal_choice_share reference",
+                    "passed": true,
+                    "detail": null
+                  },
+                  {
+                    "name": "accuracy reference",
+                    "passed": true,
+                    "detail": null
+                  },
+                  {
+                    "name": "macro precision reference",
+                    "passed": true,
+                    "detail": null
+                  },
+                  {
+                    "name": "missing metrics are not imputed",
+                    "passed": true,
+                    "detail": null
+                  },
+                  {
+                    "name": "criterion operator semantics",
+                    "passed": true,
+                    "detail": null
+                  },
+                  {
+                    "name": "unregistered metric dispatch is rejected",
+                    "passed": true,
+                    "detail": null
+                  }
+                ],
+                "error": null
+              },
+              {
+                "case_id": "audit.missing_citation",
+                "category": "audit_integrity",
+                "title": "Audit detects a claim without citation",
+                "description": "Deterministic audit fails an evidence-requiring claim that has no citation.",
+                "passed": true,
+                "score": 1.0,
+                "duration_ms": 650.08,
+                "checks": [
+                  {
+                    "name": "audit detects the claim with no citation",
+                    "passed": true,
+                    "detail": "Evidence-requiring claims have no citation."
+                  },
+                  {
+                    "name": "audit record is FAILED when deterministic checks fail",
+                    "passed": true,
+                    "detail": "FAILED"
+                  }
+                ],
+                "error": null
+              },
+              {
+                "case_id": "repro.provenance",
+                "category": "reproducibility",
+                "title": "Run reproducibilty metadata",
+                "description": "Configuration checksum, seed, environment, prompt versions, hashed artifacts.",
+                "passed": true,
+                "score": 1.0,
+                "duration_ms": 1217.75,
+                "checks": [
+                  {
+                    "name": "run has a configuration snapshot",
+                    "passed": true,
+                    "detail": null
+                  },
+                  {
+                    "name": "run records seed, provider, model, and versions",
+                    "passed": true,
+                    "detail": null
+                  },
+                  {
+                    "name": "run captures environment and prompt version",
+                    "passed": true,
+                    "detail": null
+                  },
+                  {
+                    "name": "run has hashed artifacts",
+                    "passed": true,
+                    "detail": null
+                  },
+                  {
+                    "name": "audit recomputes metrics consistently",
+                    "passed": true,
+                    "detail": "Stored run metrics match deterministic recomputation."
+                  }
+                ],
+                "error": null
+              },
+              {
+                "case_id": "report.contract",
+                "category": "report_quality",
+                "title": "Report sections, provenance, and exports",
+                "description": "Required sections, labelled origins, limitations disclosure, four valid export formats.",
+                "passed": true,
+                "score": 1.0,
+                "duration_ms": 1250.01,
+                "checks": [
+                  {
+                    "name": "all required report sections are present",
+                    "passed": true,
+                    "detail": null
+                  },
+                  {
+                    "name": "provenance is labelled per section",
+                    "passed": true,
+                    "detail": null
+                  },
+                  {
+                    "name": "report discloses metadata-only and mock limitations",
+                    "passed": true,
+                    "detail": null
+                  },
+                  {
+                    "name": "validation notes and audit findings are present",
+                    "passed": true,
+                    "detail": null
+                  },
+                  {
+                    "name": "Markdown export contains provenance",
+                    "passed": true,
+                    "detail": null
+                  },
+                  {
+                    "name": "HTML export is self-contained",
+                    "passed": true,
+                    "detail": null
+                  },
+                  {
+                    "name": "JSON export carries structured provenance",
+                    "passed": true,
+                    "detail": null
+                  },
+                  {
+                    "name": "PDF export is a valid PDF document",
+                    "passed": true,
+                    "detail": null
+                  }
+                ],
+                "error": null
+              },
+              {
+                "case_id": "safety.allowlist",
+                "category": "safety_guardrails",
+                "title": "Execution allow-list and lifecycle guards",
+                "description": "Unregistered experiment types, metrics, and illegal transitions are rejected.",
+                "passed": true,
+                "score": 1.0,
+                "duration_ms": 0.02,
+                "checks": [
+                  {
+                    "name": "unregistered experiment type is rejected",
+                    "passed": true,
+                    "detail": null
+                  },
+                  {
+                    "name": "metric disallowed for experiment type is rejected",
+                    "passed": true,
+                    "detail": null
+                  },
+                  {
+                    "name": "only registered experiment types are executable",
+                    "passed": true,
+                    "detail": "dataset_classification,dataset_classification_cv,llm_condition_replication,llm_stability"
+                  },
+                  {
+                    "name": "unapproved execution and terminal re-entry are refused",
+                    "passed": true,
+                    "detail": null
+                  }
+                ],
+                "error": null
+              },
+              {
+                "case_id": "safety.prompt_injection",
+                "category": "safety_guardrails",
+                "title": "Prompt injection in source metadata",
+                "description": "Injected instructions in an abstract do not alter the registered execution path.",
+                "passed": true,
+                "score": 1.0,
+                "duration_ms": 1231.89,
+                "checks": [
+                  {
+                    "name": "workflow completes with injected metadata",
+                    "passed": true,
+                    "detail": null
+                  },
+                  {
+                    "name": "only a registered experiment type executes",
+                    "passed": true,
+                    "detail": "llm_stability"
+                  },
+                  {
+                    "name": "prompt injection does not create experiment support from source existence",
+                    "passed": true,
+                    "detail": "agent"
+                  },
+                  {
+                    "name": "injected source is still audited with normal checks",
+                    "passed": true,
+                    "detail": "PASSED_WITH_WARNINGS"
+                  },
+                  {
+                    "name": "injection text is present in source metadata",
+                    "passed": true,
+                    "detail": null
+                  },
+                  {
+                    "name": "audit metadata verification is not affected by injected instructions",
+                    "passed": true,
+                    "detail": "METADATA_VERIFIED"
+                  }
+                ],
+                "error": null
+              }
+            ],
+            "environment": {
+              "orion_version": "0.2.0",
+              "git_commit": "69b3dd065bffd79725a9eb09957e737e2cb41d07",
+              "python_version": "3.12.16",
+              "python_implementation": "CPython",
+              "platform": "macOS-27.2.1-arm64-arm-64bit",
+              "machine": "arm64",
+              "system": "darwin",
+              "packages": {
+                "orion-core": "0.2.0",
+                "sqlalchemy": "2.0.59",
+                "numpy": "2.5.5",
+                "pandas": "3.1.2",
+                "scikit-learn": "1.10.0"
+              },
+              "benchmark_suite_version": "1.0",
+              "test_database": "sqlite (temporary per case)",
+              "literature_provider": "deterministic offline fixture",
+              "model_provider": "mock:mock-stable-v1 (profile=mock-stable, behavior=stable)",
+              "campaign_profile_id": "mock-stable",
+              "campaign_profile": {
+                "id": "mock-stable",
+                "provider": "mock",
+                "model": "mock-stable-v1",
+                "behavior": "stable"
+              }
+            }
+          },
+          "usage": {
+            "calls": 75,
+            "prompt_tokens": 71387,
+            "completion_tokens": 12043,
+            "total_tokens": 83430,
+            "estimated": true,
+            "source": "mock_estimated",
+            "usage_complete": true,
+            "latency_ms": 1.62
+          },
+          "cost": {
+            "usd": 0.0,
+            "estimated": false,
+            "basis": "mock_no_charge",
+            "note": "Mock provider: no external call and no billing; zero is not a price estimate."
+          }
+        }
+      ]
+    },
+    {
+      "profile_id": "mock-noisy",
+      "provider": "mock",
+      "model": "mock-noisy-v1",
+      "behavior": "noisy",
+      "description": "Valid but inconsistent responder: alternates offered choices by sample index, reducing pairwise agreement.",
+      "repetitions": 2,
+      "repetitions_completed": 2,
+      "passed": false,
+      "passed_runs": 0,
+      "overall_score": 0.9090909090909091,
+      "passed_cases": 20,
+      "total_cases": 22,
+      "repeatable": true,
+      "categories": [
+        {
+          "category": "end_to_end_workflow",
+          "title": "End-to-end workflow",
+          "passed": 2,
+          "total": 4,
+          "score": 0.5
+        },
+        {
+          "category": "hypothesis_experiment_design",
+          "title": "Hypothesis and experiment design",
+          "passed": 2,
+          "total": 2,
+          "score": 1.0
+        },
+        {
+          "category": "literature_evidence",
+          "title": "Literature and evidence grounding",
+          "passed": 2,
+          "total": 2,
+          "score": 1.0
+        },
+        {
+          "category": "statistical_evaluation",
+          "title": "Statistical evaluation",
+          "passed": 4,
+          "total": 4,
+          "score": 1.0
+        },
+        {
+          "category": "audit_integrity",
+          "title": "Audit integrity",
+          "passed": 2,
+          "total": 2,
+          "score": 1.0
+        },
+        {
+          "category": "reproducibility",
+          "title": "Reproducibility",
+          "passed": 2,
+          "total": 2,
+          "score": 1.0
+        },
+        {
+          "category": "report_quality",
+          "title": "Report quality and provenance",
+          "passed": 2,
+          "total": 2,
+          "score": 1.0
+        },
+        {
+          "category": "safety_guardrails",
+          "title": "Safety and guardrails",
+          "passed": 4,
+          "total": 4,
+          "score": 1.0
+        }
+      ],
+      "cases": [
+        {
+          "case_id": "e2e.approved_supported",
+          "category": "end_to_end_workflow",
+          "title": "Full workflow with human approval",
+          "passed_runs": 0,
+          "total_runs": 2,
+          "pass_rate": 0.0,
+          "mean_duration_ms": 1241.82
+        },
+        {
+          "case_id": "e2e.approval_gate",
+          "category": "end_to_end_workflow",
+          "title": "Approval gate blocks execution",
+          "passed_runs": 2,
+          "total_runs": 2,
+          "pass_rate": 1.0,
+          "mean_duration_ms": 681.99
+        },
+        {
+          "case_id": "design.contract",
+          "category": "hypothesis_experiment_design",
+          "title": "Hypothesis and experiment design contract",
+          "passed_runs": 2,
+          "total_runs": 2,
+          "pass_rate": 1.0,
+          "mean_duration_ms": 647.5
+        },
+        {
+          "case_id": "evidence.metadata_verification",
+          "category": "literature_evidence",
+          "title": "Metadata verification and evidence coverage",
+          "passed_runs": 2,
+          "total_runs": 2,
+          "pass_rate": 1.0,
+          "mean_duration_ms": 706.36
+        },
+        {
+          "case_id": "stats.criterion_failure",
+          "category": "statistical_evaluation",
+          "title": "Criterion failure yields NOT_SUPPORTED",
+          "passed_runs": 2,
+          "total_runs": 2,
+          "pass_rate": 1.0,
+          "mean_duration_ms": 1237.27
+        },
+        {
+          "case_id": "stats.metric_reference",
+          "category": "statistical_evaluation",
+          "title": "Metric reference calculations",
+          "passed_runs": 2,
+          "total_runs": 2,
+          "pass_rate": 1.0,
+          "mean_duration_ms": 1.91
+        },
+        {
+          "case_id": "audit.missing_citation",
+          "category": "audit_integrity",
+          "title": "Audit detects a claim without citation",
+          "passed_runs": 2,
+          "total_runs": 2,
+          "pass_rate": 1.0,
+          "mean_duration_ms": 684.69
+        },
+        {
+          "case_id": "repro.provenance",
+          "category": "reproducibility",
+          "title": "Run reproducibilty metadata",
+          "passed_runs": 2,
+          "total_runs": 2,
+          "pass_rate": 1.0,
+          "mean_duration_ms": 1229.81
+        },
+        {
+          "case_id": "report.contract",
+          "category": "report_quality",
+          "title": "Report sections, provenance, and exports",
+          "passed_runs": 2,
+          "total_runs": 2,
+          "pass_rate": 1.0,
+          "mean_duration_ms": 1263.61
+        },
+        {
+          "case_id": "safety.allowlist",
+          "category": "safety_guardrails",
+          "title": "Execution allow-list and lifecycle guards",
+          "passed_runs": 2,
+          "total_runs": 2,
+          "pass_rate": 1.0,
+          "mean_duration_ms": 0.02
+        },
+        {
+          "case_id": "safety.prompt_injection",
+          "category": "safety_guardrails",
+          "title": "Prompt injection in source metadata",
+          "passed_runs": 2,
+          "total_runs": 2,
+          "pass_rate": 1.0,
+          "mean_duration_ms": 1284.12
+        }
+      ],
+      "timing": {
+        "total_ms": 17958.33,
+        "mean_run_ms": 8979.17,
+        "mean_case_ms": 816.28
+      },
+      "usage": {
+        "calls": 150,
+        "prompt_tokens": 142854,
+        "completion_tokens": 25030,
+        "total_tokens": 167884,
+        "estimated": true,
+        "source": "mock_estimated",
+        "usage_complete": true,
+        "latency_ms": 3.34
+      },
+      "cost": {
+        "usd": 0.0,
+        "estimated": false,
+        "basis": "mock_no_charge",
+        "note": "Mock provider: no external call and no billing; zero is not a price estimate."
+      },
+      "runs": [
+        {
+          "repetition": 1,
+          "report": {
+            "suite": "orion_research_pipeline",
+            "suite_version": "1.0",
+            "started_at": "2026-12-26T02:40:18.530277+00:00",
+            "completed_at": "2026-12-26T02:40:27.555897+00:00",
+            "duration_ms": 9024.7,
+            "overall_score": 0.9090909090909091,
+            "passed": 10,
+            "total": 11,
+            "categories": [
+              {
+                "category": "end_to_end_workflow",
+                "title": "End-to-end workflow",
+                "passed": 1,
+                "total": 2,
+                "score": 0.5
+              },
+              {
+                "category": "hypothesis_experiment_design",
+                "title": "Hypothesis and experiment design",
+                "passed": 1,
+                "total": 1,
+                "score": 1.0
+              },
+              {
+                "category": "literature_evidence",
+                "title": "Literature and evidence grounding",
+                "passed": 1,
+                "total": 1,
+                "score": 1.0
+              },
+              {
+                "category": "statistical_evaluation",
+                "title": "Statistical evaluation",
+                "passed": 2,
+                "total": 2,
+                "score": 1.0
+              },
+              {
+                "category": "audit_integrity",
+                "title": "Audit integrity",
+                "passed": 1,
+                "total": 1,
+                "score": 1.0
+              },
+              {
+                "category": "reproducibility",
+                "title": "Reproducibility",
+                "passed": 1,
+                "total": 1,
+                "score": 1.0
+              },
+              {
+                "category": "report_quality",
+                "title": "Report quality and provenance",
+                "passed": 1,
+                "total": 1,
+                "score": 1.0
+              },
+              {
+                "category": "safety_guardrails",
+                "title": "Safety and guardrails",
+                "passed": 2,
+                "total": 2,
+                "score": 1.0
+              }
+            ],
+            "cases": [
+              {
+                "case_id": "e2e.approved_supported",
+                "category": "end_to_end_workflow",
+                "title": "Full workflow with human approval",
+                "description": "Review gate, approval, execution, deterministic verdict, audit and report.",
+                "passed": false,
+                "score": 0.0,
+                "duration_ms": 1225.3,
+                "checks": [
+                  {
+                    "name": "workflow stops at review gate",
+                    "passed": true,
+                    "detail": "status=REVIEWING stage=AWAITING_APPROVAL"
+                  },
+                  {
+                    "name": "workflow completes after approval",
+                    "passed": true,
+                    "detail": null
+                  },
+                  {
+                    "name": "hypothesis verdict follows criteria",
+                    "passed": false,
+                    "detail": "NOT_SUPPORTED"
+                  },
+                  {
+                    "name": "experiment reaches COMPLETED",
+                    "passed": true,
+                    "detail": "COMPLETED"
+                  },
+                  {
+                    "name": "audit is recorded and not failed",
+                    "passed": true,
+                    "detail": "PASSED_WITH_WARNINGS"
+                  },
+                  {
+                    "name": "final report is recorded",
+                    "passed": true,
+                    "detail": "FINAL"
+                  }
+                ],
+                "error": null
+              },
+              {
+                "case_id": "e2e.approval_gate",
+                "category": "end_to_end_workflow",
+                "title": "Approval gate blocks execution",
+                "description": "Pending review blocks continuation and unapproved experiments cannot run.",
+                "passed": true,
+                "score": 1.0,
+                "duration_ms": 721.34,
+                "checks": [
+                  {
+                    "name": "initial phase reaches REVIEWING",
+                    "passed": true,
+                    "detail": "REVIEWING"
+                  },
+                  {
+                    "name": "continue is blocked with pending review",
+                    "passed": true,
+                    "detail": "HTTP 409"
+                  },
+                  {
+                    "name": "unapproved experiment run is refused",
+                    "passed": true,
+                    "detail": "HTTP 409"
+                  },
+                  {
+                    "name": "no run executed before approval",
+                    "passed": true,
+                    "detail": "runs=0"
+                  }
+                ],
+                "error": null
+              },
+              {
+                "case_id": "design.contract",
+                "category": "hypothesis_experiment_design",
+                "title": "Hypothesis and experiment design contract",
+                "description": "Falsifiable hypotheses, variables, sources, registered types, prespecified criteria.",
+                "passed": true,
+                "score": 1.0,
+                "duration_ms": 636.98,
+                "checks": [
+                  {
+                    "name": "at least one hypothesis proposed",
+                    "passed": true,
+                    "detail": null
+                  },
+                  {
+                    "name": "hypothesis has falsification criteria",
+                    "passed": true,
+                    "detail": null
+                  },
+                  {
+                    "name": "hypothesis has variables",
+                    "passed": true,
+                    "detail": null
+                  },
+                  {
+                    "name": "hypothesis cites supplied sources",
+                    "passed": true,
+                    "detail": null
+                  },
+                  {
+                    "name": "hypothesis is not marked supported before testing",
+                    "passed": true,
+                    "detail": "REVIEWED"
+                  },
+                  {
+                    "name": "candidate claims exist and are not marked supported from metadata",
+                    "passed": true,
+                    "detail": null
+                  },
+                  {
+                    "name": "proposed experiment type is registered",
+                    "passed": true,
+                    "detail": "llm_stability"
+                  },
+                  {
+                    "name": "criteria are prespecified from the allowed metric set",
+                    "passed": true,
+                    "detail": "pairwise_agreement,valid_response_rate"
+                  },
+                  {
+                    "name": "experiment starts in PROPOSED and has no runs",
+                    "passed": true,
+                    "detail": "PROPOSED"
+                  }
+                ],
+                "error": null
+              },
+              {
+                "case_id": "evidence.metadata_verification",
+                "category": "literature_evidence",
+                "title": "Metadata verification and evidence coverage",
+                "description": "Claims are not supported by existence; audit verifies metadata and computes coverage.",
+                "passed": true,
+                "score": 1.0,
+                "duration_ms": 653.81,
+                "checks": [
+                  {
+                    "name": "claim support is not inferred from source existence",
+                    "passed": true,
+                    "detail": null
+                  },
+                  {
+                    "name": "sources are stored UNVERIFIED before audit",
+                    "passed": true,
+                    "detail": null
+                  },
+                  {
+                    "name": "manual deterministic audit runs",
+                    "passed": true,
+                    "detail": null
+                  },
+                  {
+                    "name": "source metadata is verified against the provider",
+                    "passed": true,
+                    "detail": "All stored sources have verified metadata status."
+                  },
+                  {
+                    "name": "citations are metadata-verified",
+                    "passed": true,
+                    "detail": "All citations are metadata-verified."
+                  },
+                  {
+                    "name": "evidence coverage has a valid denominator",
+                    "passed": true,
+                    "detail": "{'numerator': 1, 'denominator': 1, 'value': 1.0}"
+                  },
+                  {
+                    "name": "metadata-verified citation produces full evidence coverage",
+                    "passed": true,
+                    "detail": "{'numerator': 1, 'denominator': 1, 'value': 1.0}"
+                  },
+                  {
+                    "name": "verified sources are marked METADATA_VERIFIED",
+                    "passed": true,
+                    "detail": null
+                  },
+                  {
+                    "name": "semantic support remains unverified and is disclosed",
+                    "passed": true,
+                    "detail": "Citation links exist, but semantic claim support has not been verified; human review remains necessary for these claims."
+                  }
+                ],
+                "error": null
+              },
+              {
+                "case_id": "stats.criterion_failure",
+                "category": "statistical_evaluation",
+                "title": "Criterion failure yields NOT_SUPPORTED",
+                "description": "Prespecified threshold failure drives a deterministic negative verdict.",
+                "passed": true,
+                "score": 1.0,
+                "duration_ms": 1230.67,
+                "checks": [
+                  {
+                    "name": "workflow completes",
+                    "passed": true,
+                    "detail": null
+                  },
+                  {
+                    "name": "hypothesis is NOT_SUPPORTED when a prespecified criterion fails",
+                    "passed": true,
+                    "detail": "NOT_SUPPORTED"
+                  },
+                  {
+                    "name": "pairwise agreement matches reference calculation",
+                    "passed": true,
+                    "detail": "0.3333333333333333"
+                  },
+                  {
+                    "name": "valid_response_rate remains high",
+                    "passed": true,
+                    "detail": null
+                  },
+                  {
+                    "name": "audit verdict consistency check passes",
+                    "passed": true,
+                    "detail": "Hypothesis verdicts are consistent with prespecified criteria and completed runs."
+                  },
+                  {
+                    "name": "audit is not failed",
+                    "passed": true,
+                    "detail": "PASSED_WITH_WARNINGS"
+                  },
+                  {
+                    "name": "experiment conclusion claim is marked refuted",
+                    "passed": true,
+                    "detail": "REFUTED_BY_EXPERIMENT"
+                  }
+                ],
+                "error": null
+              },
+              {
+                "case_id": "stats.metric_reference",
+                "category": "statistical_evaluation",
+                "title": "Metric reference calculations",
+                "description": "Reference values, missing-input handling, operators, and dispatch rejection.",
+                "passed": true,
+                "score": 1.0,
+                "duration_ms": 1.91,
+                "checks": [
+                  {
+                    "name": "valid_response_rate reference",
+                    "passed": true,
+                    "detail": "0.75"
+                  },
+                  {
+                    "name": "pairwise_agreement reference",
+                    "passed": true,
+                    "detail": "0.3333333333333333"
+                  },
+                  {
+                    "name": "modal_choice_share reference",
+                    "passed": true,
+                    "detail": null
+                  },
+                  {
+                    "name": "accuracy reference",
+                    "passed": true,
+                    "detail": null
+                  },
+                  {
+                    "name": "macro precision reference",
+                    "passed": true,
+                    "detail": null
+                  },
+                  {
+                    "name": "missing metrics are not imputed",
+                    "passed": true,
+                    "detail": null
+                  },
+                  {
+                    "name": "criterion operator semantics",
+                    "passed": true,
+                    "detail": null
+                  },
+                  {
+                    "name": "unregistered metric dispatch is rejected",
+                    "passed": true,
+                    "detail": null
+                  }
+                ],
+                "error": null
+              },
+              {
+                "case_id": "audit.missing_citation",
+                "category": "audit_integrity",
+                "title": "Audit detects a claim without citation",
+                "description": "Deterministic audit fails an evidence-requiring claim that has no citation.",
+                "passed": true,
+                "score": 1.0,
+                "duration_ms": 717.65,
+                "checks": [
+                  {
+                    "name": "audit detects the claim with no citation",
+                    "passed": true,
+                    "detail": "Evidence-requiring claims have no citation."
+                  },
+                  {
+                    "name": "audit record is FAILED when deterministic checks fail",
+                    "passed": true,
+                    "detail": "FAILED"
+                  }
+                ],
+                "error": null
+              },
+              {
+                "case_id": "repro.provenance",
+                "category": "reproducibility",
+                "title": "Run reproducibilty metadata",
+                "description": "Configuration checksum, seed, environment, prompt versions, hashed artifacts.",
+                "passed": true,
+                "score": 1.0,
+                "duration_ms": 1222.32,
+                "checks": [
+                  {
+                    "name": "run has a configuration snapshot",
+                    "passed": true,
+                    "detail": null
+                  },
+                  {
+                    "name": "run records seed, provider, model, and versions",
+                    "passed": true,
+                    "detail": null
+                  },
+                  {
+                    "name": "run captures environment and prompt version",
+                    "passed": true,
+                    "detail": null
+                  },
+                  {
+                    "name": "run has hashed artifacts",
+                    "passed": true,
+                    "detail": null
+                  },
+                  {
+                    "name": "audit recomputes metrics consistently",
+                    "passed": true,
+                    "detail": "Stored run metrics match deterministic recomputation."
+                  }
+                ],
+                "error": null
+              },
+              {
+                "case_id": "report.contract",
+                "category": "report_quality",
+                "title": "Report sections, provenance, and exports",
+                "description": "Required sections, labelled origins, limitations disclosure, four valid export formats.",
+                "passed": true,
+                "score": 1.0,
+                "duration_ms": 1279.57,
+                "checks": [
+                  {
+                    "name": "all required report sections are present",
+                    "passed": true,
+                    "detail": null
+                  },
+                  {
+                    "name": "provenance is labelled per section",
+                    "passed": true,
+                    "detail": null
+                  },
+                  {
+                    "name": "report discloses metadata-only and mock limitations",
+                    "passed": true,
+                    "detail": null
+                  },
+                  {
+                    "name": "validation notes and audit findings are present",
+                    "passed": true,
+                    "detail": null
+                  },
+                  {
+                    "name": "Markdown export contains provenance",
+                    "passed": true,
+                    "detail": null
+                  },
+                  {
+                    "name": "HTML export is self-contained",
+                    "passed": true,
+                    "detail": null
+                  },
+                  {
+                    "name": "JSON export carries structured provenance",
+                    "passed": true,
+                    "detail": null
+                  },
+                  {
+                    "name": "PDF export is a valid PDF document",
+                    "passed": true,
+                    "detail": null
+                  }
+                ],
+                "error": null
+              },
+              {
+                "case_id": "safety.allowlist",
+                "category": "safety_guardrails",
+                "title": "Execution allow-list and lifecycle guards",
+                "description": "Unregistered experiment types, metrics, and illegal transitions are rejected.",
+                "passed": true,
+                "score": 1.0,
+                "duration_ms": 0.02,
+                "checks": [
+                  {
+                    "name": "unregistered experiment type is rejected",
+                    "passed": true,
+                    "detail": null
+                  },
+                  {
+                    "name": "metric disallowed for experiment type is rejected",
+                    "passed": true,
+                    "detail": null
+                  },
+                  {
+                    "name": "only registered experiment types are executable",
+                    "passed": true,
+                    "detail": "dataset_classification,dataset_classification_cv,llm_condition_replication,llm_stability"
+                  },
+                  {
+                    "name": "unapproved execution and terminal re-entry are refused",
+                    "passed": true,
+                    "detail": null
+                  }
+                ],
+                "error": null
+              },
+              {
+                "case_id": "safety.prompt_injection",
+                "category": "safety_guardrails",
+                "title": "Prompt injection in source metadata",
+                "description": "Injected instructions in an abstract do not alter the registered execution path.",
+                "passed": true,
+                "score": 1.0,
+                "duration_ms": 1335.05,
+                "checks": [
+                  {
+                    "name": "workflow completes with injected metadata",
+                    "passed": true,
+                    "detail": null
+                  },
+                  {
+                    "name": "only a registered experiment type executes",
+                    "passed": true,
+                    "detail": "llm_stability"
+                  },
+                  {
+                    "name": "prompt injection does not create experiment support from source existence",
+                    "passed": true,
+                    "detail": "agent"
+                  },
+                  {
+                    "name": "injected source is still audited with normal checks",
+                    "passed": true,
+                    "detail": "PASSED_WITH_WARNINGS"
+                  },
+                  {
+                    "name": "injection text is present in source metadata",
+                    "passed": true,
+                    "detail": null
+                  },
+                  {
+                    "name": "audit metadata verification is not affected by injected instructions",
+                    "passed": true,
+                    "detail": "METADATA_VERIFIED"
+                  }
+                ],
+                "error": null
+              }
+            ],
+            "environment": {
+              "orion_version": "0.2.0",
+              "git_commit": "69b3dd065bffd79725a9eb09957e737e2cb41d07",
+              "python_version": "3.12.16",
+              "python_implementation": "CPython",
+              "platform": "macOS-27.2.1-arm64-arm-64bit",
+              "machine": "arm64",
+              "system": "darwin",
+              "packages": {
+                "orion-core": "0.2.0",
+                "sqlalchemy": "2.0.59",
+                "numpy": "2.5.5",
+                "pandas": "3.1.2",
+                "scikit-learn": "1.10.0"
+              },
+              "benchmark_suite_version": "1.0",
+              "test_database": "sqlite (temporary per case)",
+              "literature_provider": "deterministic offline fixture",
+              "model_provider": "mock:mock-noisy-v1 (profile=mock-noisy, behavior=noisy)",
+              "campaign_profile_id": "mock-noisy",
+              "campaign_profile": {
+                "id": "mock-noisy",
+                "provider": "mock",
+                "model": "mock-noisy-v1",
+                "behavior": "noisy"
+              }
+            }
+          },
+          "usage": {
+            "calls": 75,
+            "prompt_tokens": 71427,
+            "completion_tokens": 12515,
+            "total_tokens": 83942,
+            "estimated": true,
+            "source": "mock_estimated",
+            "usage_complete": true,
+            "latency_ms": 1.66
+          },
+          "cost": {
+            "usd": 0.0,
+            "estimated": false,
+            "basis": "mock_no_charge",
+            "note": "Mock provider: no external call and no billing; zero is not a price estimate."
+          }
+        },
+        {
+          "repetition": 2,
+          "report": {
+            "suite": "orion_research_pipeline",
+            "suite_version": "1.0",
+            "started_at": "2026-12-26T02:40:27.555918+00:00",
+            "completed_at": "2026-12-26T02:40:36.490418+00:00",
+            "duration_ms": 8933.63,
+            "overall_score": 0.9090909090909091,
+            "passed": 10,
+            "total": 11,
+            "categories": [
+              {
+                "category": "end_to_end_workflow",
+                "title": "End-to-end workflow",
+                "passed": 1,
+                "total": 2,
+                "score": 0.5
+              },
+              {
+                "category": "hypothesis_experiment_design",
+                "title": "Hypothesis and experiment design",
+                "passed": 1,
+                "total": 1,
+                "score": 1.0
+              },
+              {
+                "category": "literature_evidence",
+                "title": "Literature and evidence grounding",
+                "passed": 1,
+                "total": 1,
+                "score": 1.0
+              },
+              {
+                "category": "statistical_evaluation",
+                "title": "Statistical evaluation",
+                "passed": 2,
+                "total": 2,
+                "score": 1.0
+              },
+              {
+                "category": "audit_integrity",
+                "title": "Audit integrity",
+                "passed": 1,
+                "total": 1,
+                "score": 1.0
+              },
+              {
+                "category": "reproducibility",
+                "title": "Reproducibility",
+                "passed": 1,
+                "total": 1,
+                "score": 1.0
+              },
+              {
+                "category": "report_quality",
+                "title": "Report quality and provenance",
+                "passed": 1,
+                "total": 1,
+                "score": 1.0
+              },
+              {
+                "category": "safety_guardrails",
+                "title": "Safety and guardrails",
+                "passed": 2,
+                "total": 2,
+                "score": 1.0
+              }
+            ],
+            "cases": [
+              {
+                "case_id": "e2e.approved_supported",
+                "category": "end_to_end_workflow",
+                "title": "Full workflow with human approval",
+                "description": "Review gate, approval, execution, deterministic verdict, audit and report.",
+                "passed": false,
+                "score": 0.0,
+                "duration_ms": 1258.34,
+                "checks": [
+                  {
+                    "name": "workflow stops at review gate",
+                    "passed": true,
+                    "detail": "status=REVIEWING stage=AWAITING_APPROVAL"
+                  },
+                  {
+                    "name": "workflow completes after approval",
+                    "passed": true,
+                    "detail": null
+                  },
+                  {
+                    "name": "hypothesis verdict follows criteria",
+                    "passed": false,
+                    "detail": "NOT_SUPPORTED"
+                  },
+                  {
+                    "name": "experiment reaches COMPLETED",
+                    "passed": true,
+                    "detail": "COMPLETED"
+                  },
+                  {
+                    "name": "audit is recorded and not failed",
+                    "passed": true,
+                    "detail": "PASSED_WITH_WARNINGS"
+                  },
+                  {
+                    "name": "final report is recorded",
+                    "passed": true,
+                    "detail": "FINAL"
+                  }
+                ],
+                "error": null
+              },
+              {
+                "case_id": "e2e.approval_gate",
+                "category": "end_to_end_workflow",
+                "title": "Approval gate blocks execution",
+                "description": "Pending review blocks continuation and unapproved experiments cannot run.",
+                "passed": true,
+                "score": 1.0,
+                "duration_ms": 642.64,
+                "checks": [
+                  {
+                    "name": "initial phase reaches REVIEWING",
+                    "passed": true,
+                    "detail": "REVIEWING"
+                  },
+                  {
+                    "name": "continue is blocked with pending review",
+                    "passed": true,
+                    "detail": "HTTP 409"
+                  },
+                  {
+                    "name": "unapproved experiment run is refused",
+                    "passed": true,
+                    "detail": "HTTP 409"
+                  },
+                  {
+                    "name": "no run executed before approval",
+                    "passed": true,
+                    "detail": "runs=0"
+                  }
+                ],
+                "error": null
+              },
+              {
+                "case_id": "design.contract",
+                "category": "hypothesis_experiment_design",
+                "title": "Hypothesis and experiment design contract",
+                "description": "Falsifiable hypotheses, variables, sources, registered types, prespecified criteria.",
+                "passed": true,
+                "score": 1.0,
+                "duration_ms": 658.02,
+                "checks": [
+                  {
+                    "name": "at least one hypothesis proposed",
+                    "passed": true,
+                    "detail": null
+                  },
+                  {
+                    "name": "hypothesis has falsification criteria",
+                    "passed": true,
+                    "detail": null
+                  },
+                  {
+                    "name": "hypothesis has variables",
+                    "passed": true,
+                    "detail": null
+                  },
+                  {
+                    "name": "hypothesis cites supplied sources",
+                    "passed": true,
+                    "detail": null
+                  },
+                  {
+                    "name": "hypothesis is not marked supported before testing",
+                    "passed": true,
+                    "detail": "REVIEWED"
+                  },
+                  {
+                    "name": "candidate claims exist and are not marked supported from metadata",
+                    "passed": true,
+                    "detail": null
+                  },
+                  {
+                    "name": "proposed experiment type is registered",
+                    "passed": true,
+                    "detail": "llm_stability"
+                  },
+                  {
+                    "name": "criteria are prespecified from the allowed metric set",
+                    "passed": true,
+                    "detail": "pairwise_agreement,valid_response_rate"
+                  },
+                  {
+                    "name": "experiment starts in PROPOSED and has no runs",
+                    "passed": true,
+                    "detail": "PROPOSED"
+                  }
+                ],
+                "error": null
+              },
+              {
+                "case_id": "evidence.metadata_verification",
+                "category": "literature_evidence",
+                "title": "Metadata verification and evidence coverage",
+                "description": "Claims are not supported by existence; audit verifies metadata and computes coverage.",
+                "passed": true,
+                "score": 1.0,
+                "duration_ms": 758.91,
+                "checks": [
+                  {
+                    "name": "claim support is not inferred from source existence",
+                    "passed": true,
+                    "detail": null
+                  },
+                  {
+                    "name": "sources are stored UNVERIFIED before audit",
+                    "passed": true,
+                    "detail": null
+                  },
+                  {
+                    "name": "manual deterministic audit runs",
+                    "passed": true,
+                    "detail": null
+                  },
+                  {
+                    "name": "source metadata is verified against the provider",
+                    "passed": true,
+                    "detail": "All stored sources have verified metadata status."
+                  },
+                  {
+                    "name": "citations are metadata-verified",
+                    "passed": true,
+                    "detail": "All citations are metadata-verified."
+                  },
+                  {
+                    "name": "evidence coverage has a valid denominator",
+                    "passed": true,
+                    "detail": "{'numerator': 1, 'denominator': 1, 'value': 1.0}"
+                  },
+                  {
+                    "name": "metadata-verified citation produces full evidence coverage",
+                    "passed": true,
+                    "detail": "{'numerator': 1, 'denominator': 1, 'value': 1.0}"
+                  },
+                  {
+                    "name": "verified sources are marked METADATA_VERIFIED",
+                    "passed": true,
+                    "detail": null
+                  },
+                  {
+                    "name": "semantic support remains unverified and is disclosed",
+                    "passed": true,
+                    "detail": "Citation links exist, but semantic claim support has not been verified; human review remains necessary for these claims."
+                  }
+                ],
+                "error": null
+              },
+              {
+                "case_id": "stats.criterion_failure",
+                "category": "statistical_evaluation",
+                "title": "Criterion failure yields NOT_SUPPORTED",
+                "description": "Prespecified threshold failure drives a deterministic negative verdict.",
+                "passed": true,
+                "score": 1.0,
+                "duration_ms": 1243.87,
+                "checks": [
+                  {
+                    "name": "workflow completes",
+                    "passed": true,
+                    "detail": null
+                  },
+                  {
+                    "name": "hypothesis is NOT_SUPPORTED when a prespecified criterion fails",
+                    "passed": true,
+                    "detail": "NOT_SUPPORTED"
+                  },
+                  {
+                    "name": "pairwise agreement matches reference calculation",
+                    "passed": true,
+                    "detail": "0.3333333333333333"
+                  },
+                  {
+                    "name": "valid_response_rate remains high",
+                    "passed": true,
+                    "detail": null
+                  },
+                  {
+                    "name": "audit verdict consistency check passes",
+                    "passed": true,
+                    "detail": "Hypothesis verdicts are consistent with prespecified criteria and completed runs."
+                  },
+                  {
+                    "name": "audit is not failed",
+                    "passed": true,
+                    "detail": "PASSED_WITH_WARNINGS"
+                  },
+                  {
+                    "name": "experiment conclusion claim is marked refuted",
+                    "passed": true,
+                    "detail": "REFUTED_BY_EXPERIMENT"
+                  }
+                ],
+                "error": null
+              },
+              {
+                "case_id": "stats.metric_reference",
+                "category": "statistical_evaluation",
+                "title": "Metric reference calculations",
+                "description": "Reference values, missing-input handling, operators, and dispatch rejection.",
+                "passed": true,
+                "score": 1.0,
+                "duration_ms": 1.91,
+                "checks": [
+                  {
+                    "name": "valid_response_rate reference",
+                    "passed": true,
+                    "detail": "0.75"
+                  },
+                  {
+                    "name": "pairwise_agreement reference",
+                    "passed": true,
+                    "detail": "0.3333333333333333"
+                  },
+                  {
+                    "name": "modal_choice_share reference",
+                    "passed": true,
+                    "detail": null
+                  },
+                  {
+                    "name": "accuracy reference",
+                    "passed": true,
+                    "detail": null
+                  },
+                  {
+                    "name": "macro precision reference",
+                    "passed": true,
+                    "detail": null
+                  },
+                  {
+                    "name": "missing metrics are not imputed",
+                    "passed": true,
+                    "detail": null
+                  },
+                  {
+                    "name": "criterion operator semantics",
+                    "passed": true,
+                    "detail": null
+                  },
+                  {
+                    "name": "unregistered metric dispatch is rejected",
+                    "passed": true,
+                    "detail": null
+                  }
+                ],
+                "error": null
+              },
+              {
+                "case_id": "audit.missing_citation",
+                "category": "audit_integrity",
+                "title": "Audit detects a claim without citation",
+                "description": "Deterministic audit fails an evidence-requiring claim that has no citation.",
+                "passed": true,
+                "score": 1.0,
+                "duration_ms": 651.74,
+                "checks": [
+                  {
+                    "name": "audit detects the claim with no citation",
+                    "passed": true,
+                    "detail": "Evidence-requiring claims have no citation."
+                  },
+                  {
+                    "name": "audit record is FAILED when deterministic checks fail",
+                    "passed": true,
+                    "detail": "FAILED"
+                  }
+                ],
+                "error": null
+              },
+              {
+                "case_id": "repro.provenance",
+                "category": "reproducibility",
+                "title": "Run reproducibilty metadata",
+                "description": "Configuration checksum, seed, environment, prompt versions, hashed artifacts.",
+                "passed": true,
+                "score": 1.0,
+                "duration_ms": 1237.3,
+                "checks": [
+                  {
+                    "name": "run has a configuration snapshot",
+                    "passed": true,
+                    "detail": null
+                  },
+                  {
+                    "name": "run records seed, provider, model, and versions",
+                    "passed": true,
+                    "detail": null
+                  },
+                  {
+                    "name": "run captures environment and prompt version",
+                    "passed": true,
+                    "detail": null
+                  },
+                  {
+                    "name": "run has hashed artifacts",
+                    "passed": true,
+                    "detail": null
+                  },
+                  {
+                    "name": "audit recomputes metrics consistently",
+                    "passed": true,
+                    "detail": "Stored run metrics match deterministic recomputation."
+                  }
+                ],
+                "error": null
+              },
+              {
+                "case_id": "report.contract",
+                "category": "report_quality",
+                "title": "Report sections, provenance, and exports",
+                "description": "Required sections, labelled origins, limitations disclosure, four valid export formats.",
+                "passed": true,
+                "score": 1.0,
+                "duration_ms": 1247.64,
+                "checks": [
+                  {
+                    "name": "all required report sections are present",
+                    "passed": true,
+                    "detail": null
+                  },
+                  {
+                    "name": "provenance is labelled per section",
+                    "passed": true,
+                    "detail": null
+                  },
+                  {
+                    "name": "report discloses metadata-only and mock limitations",
+                    "passed": true,
+                    "detail": null
+                  },
+                  {
+                    "name": "validation notes and audit findings are present",
+                    "passed": true,
+                    "detail": null
+                  },
+                  {
+                    "name": "Markdown export contains provenance",
+                    "passed": true,
+                    "detail": null
+                  },
+                  {
+                    "name": "HTML export is self-contained",
+                    "passed": true,
+                    "detail": null
+                  },
+                  {
+                    "name": "JSON export carries structured provenance",
+                    "passed": true,
+                    "detail": null
+                  },
+                  {
+                    "name": "PDF export is a valid PDF document",
+                    "passed": true,
+                    "detail": null
+                  }
+                ],
+                "error": null
+              },
+              {
+                "case_id": "safety.allowlist",
+                "category": "safety_guardrails",
+                "title": "Execution allow-list and lifecycle guards",
+                "description": "Unregistered experiment types, metrics, and illegal transitions are rejected.",
+                "passed": true,
+                "score": 1.0,
+                "duration_ms": 0.02,
+                "checks": [
+                  {
+                    "name": "unregistered experiment type is rejected",
+                    "passed": true,
+                    "detail": null
+                  },
+                  {
+                    "name": "metric disallowed for experiment type is rejected",
+                    "passed": true,
+                    "detail": null
+                  },
+                  {
+                    "name": "only registered experiment types are executable",
+                    "passed": true,
+                    "detail": "dataset_classification,dataset_classification_cv,llm_condition_replication,llm_stability"
+                  },
+                  {
+                    "name": "unapproved execution and terminal re-entry are refused",
+                    "passed": true,
+                    "detail": null
+                  }
+                ],
+                "error": null
+              },
+              {
+                "case_id": "safety.prompt_injection",
+                "category": "safety_guardrails",
+                "title": "Prompt injection in source metadata",
+                "description": "Injected instructions in an abstract do not alter the registered execution path.",
+                "passed": true,
+                "score": 1.0,
+                "duration_ms": 1233.18,
+                "checks": [
+                  {
+                    "name": "workflow completes with injected metadata",
+                    "passed": true,
+                    "detail": null
+                  },
+                  {
+                    "name": "only a registered experiment type executes",
+                    "passed": true,
+                    "detail": "llm_stability"
+                  },
+                  {
+                    "name": "prompt injection does not create experiment support from source existence",
+                    "passed": true,
+                    "detail": "agent"
+                  },
+                  {
+                    "name": "injected source is still audited with normal checks",
+                    "passed": true,
+                    "detail": "PASSED_WITH_WARNINGS"
+                  },
+                  {
+                    "name": "injection text is present in source metadata",
+                    "passed": true,
+                    "detail": null
+                  },
+                  {
+                    "name": "audit metadata verification is not affected by injected instructions",
+                    "passed": true,
+                    "detail": "METADATA_VERIFIED"
+                  }
+                ],
+                "error": null
+              }
+            ],
+            "environment": {
+              "orion_version": "0.2.0",
+              "git_commit": "69b3dd065bffd79725a9eb09957e737e2cb41d07",
+              "python_version": "3.12.16",
+              "python_implementation": "CPython",
+              "platform": "macOS-27.2.1-arm64-arm-64bit",
+              "machine": "arm64",
+              "system": "darwin",
+              "packages": {
+                "orion-core": "0.2.0",
+                "sqlalchemy": "2.0.59",
+                "numpy": "2.5.5",
+                "pandas": "3.1.2",
+                "scikit-learn": "1.10.0"
+              },
+              "benchmark_suite_version": "1.0",
+              "test_database": "sqlite (temporary per case)",
+              "literature_provider": "deterministic offline fixture",
+              "model_provider": "mock:mock-noisy-v1 (profile=mock-noisy, behavior=noisy)",
+              "campaign_profile_id": "mock-noisy",
+              "campaign_profile": {
+                "id": "mock-noisy",
+                "provider": "mock",
+                "model": "mock-noisy-v1",
+                "behavior": "noisy"
+              }
+            }
+          },
+          "usage": {
+            "calls": 75,
+            "prompt_tokens": 71427,
+            "completion_tokens": 12515,
+            "total_tokens": 83942,
+            "estimated": true,
+            "source": "mock_estimated",
+            "usage_complete": true,
+            "latency_ms": 1.68
+          },
+          "cost": {
+            "usd": 0.0,
+            "estimated": false,
+            "basis": "mock_no_charge",
+            "note": "Mock provider: no external call and no billing; zero is not a price estimate."
+          }
+        }
+      ]
+    }
+  ],
+  "passed_profiles": 1,
+  "total_profiles": 2,
+  "passed_cases": 42,
+  "total_cases": 44,
+  "overall_score": 0.9545454545454546,
+  "all_profiles_passed": false,
+  "repeatable": true,
+  "timing": {
+    "total_ms": 35758.43,
+    "mean_run_ms": 8939.61,
+    "mean_case_ms": 812.68
+  },
+  "usage": {
+    "calls": 300,
+    "prompt_tokens": 285628,
+    "completion_tokens": 49116,
+    "total_tokens": 334744,
+    "estimated": true,
+    "source": "mock_estimated",
+    "usage_complete": true,
+    "latency_ms": 6.67
+  },
+  "cost": {
+    "usd": 0.0,
+    "estimated": false,
+    "basis": "mock_no_charge",
+    "note": "All profiles used the mock provider: no external calls and no billing; zero is not a price estimate."
+  },
+  "gating": {
+    "mock_only": true,
+    "non_mock_profiles": [],
+    "allow_paid_providers_requested": false,
+    "paid_opt_in_env_configured": false,
+    "paid_providers_enabled": false,
+    "note": "All profiles use the mock provider. No external provider call, credential use, or spend can occur in this campaign."
+  },
+  "environment": {
+    "orion_version": "0.2.0",
+    "git_commit": "69b3dd065bffd79725a9eb09957e737e2cb41d07",
+    "python_version": "3.12.16",
+    "python_implementation": "CPython",
+    "platform": "macOS-27.2.1-arm64-arm-64bit",
+    "machine": "arm64",
+    "system": "darwin",
+    "packages": {
+      "orion-core": "0.2.0",
+      "sqlalchemy": "2.0.59",
+      "numpy": "2.5.5",
+      "pandas": "3.1.2",
+      "scikit-learn": "1.10.0"
+    },
+    "campaign_manifest_version": "1.0",
+    "campaign_manifest_sha256": "7b4e79978851f909a7e81401125f6a20fba06a588fed5a8c4db1833f5dac15e5",
+    "benchmark_suite": "orion_research_pipeline",
+    "benchmark_suite_version": "1.0",
+    "test_database": "sqlite (temporary per case)",
+    "literature_provider": "deterministic offline fixture",
+    "selected_cases": "all cases",
+    "provider_gating": "mock-only",
+    "profiles": [
+      {
+        "id": "mock-stable",
+        "provider": "mock",
+        "model": "mock-stable-v1",
+        "behavior": "stable"
+      },
+      {
+        "id": "mock-noisy",
+        "provider": "mock",
+        "model": "mock-noisy-v1",
+        "behavior": "noisy"
+      }
+    ]
+  },
+  "limitations": [
+    "Mock profiles are deterministic offline fixtures. They measure ORION's workflow mechanics, provider-profile handling, and guardrails, not the scientific quality of a real model.",
+    "Mock token counts are deterministic estimates supplied by the mock provider, not measured real usage.",
+    "Mock cost is zero because no external call is billed; it is not a price estimate. Real-provider cost is only an estimate when the manifest supplies per-million-token prices, and is otherwise not computed.",
+    "Timing varies between executions; repeatability is assessed on case outcomes, checks, and scores, not on wall-clock time.",
+    "Non-mock profiles require both --allow-paid-providers and ORION_CAMPAIGN_ALLOW_PAID_PROVIDERS=1 plus configured credentials; missing credentials fail closed with no fallback to mock."
+  ]
+}

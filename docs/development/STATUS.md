@@ -5,19 +5,21 @@
 
 ## Current state
 
-- **Last completed phase:** Phase 10 — Integration, security, and release preparation
-- **Next phase:** release hardening after 0.1.0 (durable job runner, rate limiting, full
-  semantic evidence review, real-model evaluation campaign)
-- **Date (UTC):** 2026-12-25
+- **Last completed phase:** 0.2.0 roadmap delivery — durable runtime, real-model
+  guardrails, Evidence Verification 2.0, Advanced Experiment Lab, live dashboard, and
+  scientific benchmark campaigns
+- **Next phase:** 0.2.x hardening — API rate limiting, queue administration/worker
+  health, live real-provider evaluation, full-text/support verification improvements
+- **Date (UTC):** 2026-12-26
 - **Branch:** `main`
 - **Remote:** public GitHub repository at <https://github.com/grbqq/ORION>; `main` pushed.
-- **Version:** 0.1.0
+- **Version:** 0.2.0
 
 > Phase sections below are historical records of what was verified at the time. Statements
 > such as "CI has not run" reflect that earlier point; they are superseded by the final
 > snapshot and the post-release verification section at the end of this file.
 
-### Final verification snapshot (actual runs)
+### 0.1.0 final verification snapshot (historical)
 
 - Backend: **236 passed**, 1 third-party TestClient deprecation warning; PostgreSQL-marked
   migration test passed with the local `pgserver` runtime.
@@ -734,3 +736,82 @@ semantic evidence review, and broader experiment registry.
   backend, frontend, and Docker image build all passed.
 - The 0.1.0 benchmark report still reflects its earlier recorded environment; the
   benchmark also ran successfully in CI.
+
+
+## Release 0.2.0 — roadmap delivery
+
+**Status:** COMPLETED (cost-free verification; paid providers not invoked)
+
+Six roadmap workstreams were implemented, tested, and documented:
+
+1. **Durable Research Runtime** — `workflow_jobs` with `QUEUED/RUNNING/SUCCEEDED/FAILED/
+   CANCELLED`, `initial`/`continue` phases, lease claims (PostgreSQL
+   `FOR UPDATE SKIP LOCKED`; SQLite local single-worker), heartbeat renewal, lease
+   expiry reclamation, attempts/max-attempts, finalisation from research state, graceful
+   cancellation requeue, job events, a jobs API, and `orion-worker`. API enqueues work;
+   inline worker remains the local default. Docker Compose runs a separate worker.
+2. **Real Model Research guardrails** — the DeepSeek adapter and both LLM experiment types
+   are available, but all non-mock providers fail closed unless
+   `ORION_ALLOW_PAID_PROVIDER_CALLS=true`. Campaigns additionally require
+   `--allow-paid-providers` + `ORION_CAMPAIGN_ALLOW_PAID_PROVIDERS=1` + credentials.
+   No paid call was executed; live DeepSeek behavior remains unverified.
+3. **Evidence Verification 2.0** — dedicated `EVIDENCE_VERIFIER` role/prompt,
+   `claim_support_assessments` table, source-level verdicts/confidence/rationale,
+   verbatim-only quote verification, superseding proposals, human ACCEPT/REJECT review,
+   workflow stage, API, claim inspector UI, and report counts. Model proposals are
+   advisory and never rewrite claim support.
+4. **Advanced Experiment Lab** — `llm_condition_replication` and
+   `dataset_classification_cv`, repeated seeds/folds, out-of-fold predictions,
+   within/between-condition agreement, majority consensus, Wilson/bootstrap intervals,
+   bounded calls, versioned metric definitions, and updated prompt/agent contracts.
+5. **Live Research Dashboard** — authenticated SSE event stream consumed by fetch,
+   cursor/reconnect/backoff/polling fallback, dedupe and scoped invalidation, live state
+   chip, durable job card, task progress, run log viewer, artifact browser, and claim
+   evidence/review UI.
+6. **Scientific Benchmark Campaign** — manifest-driven multi-profile campaigns,
+   repetitions, category/case aggregation, token/cost accounting, Markdown/JSON reports,
+   `orion-campaign` CLI, stable/negative mock profiles, gating, CI step, and recorded
+   reports.
+
+### 0.2.0 verification actually run
+
+```bash
+cd ORION
+export UV_CACHE_DIR="$PWD/.uv-cache"
+uv run --no-sync pytest -q                                       # 329 passed
+uv run --no-sync pytest -q --cov=orion_core --cov-fail-under=85  # 94.17%
+uv run --no-sync ruff check .                                    # clean
+uv run --no-sync ruff format --check .                           # clean
+uv run --no-sync mypy packages apps infrastructure               # success, 135 files
+uv run --no-sync orion-benchmark --format markdown               # 11/11
+uv run --no-sync orion-campaign run --manifest \                 # stable CI manifest: 22/22
+  packages/benchmarks/src/orion_benchmarks/manifests/ci-campaign.json   --fail-on-failing-profiles
+cd apps/web && npm run typecheck && npm run lint && npm test && npm run build  # 85/85
+```
+
+- Default campaign report: **42/44** case executions; stable profile 22/22, noisy profile
+  20/22 (intentionally fails `e2e.approved_supported`). Reports:
+  `benchmarks/campaigns/campaign-orion-0.2.0-mock-campaign.{md,json}`.
+- Frontend: 85 Vitest tests in 8 files; build passed; `npm audit` 0 vulnerabilities.
+- Live runtime smoke (local, real API + web): durable job succeeded in 1 attempt;
+  workflow task `evidence_verification` completed; support assessments created; SSE
+  showed **Live stream**; jobs card showed attempt/worker; a human ACCEPT with note was
+  recorded through the claim dialog; no console errors. A first live attempt exposed a
+  missing `prompt_templates` role-constraint migration; it was fixed with migration
+  `08fa332a3718`, and migration tests now cover both agent/prompt role constraints.
+- No API request to a paid provider was made. Docker Compose was not executed locally.
+  `pip-audit` retains the documented Pillow CVE-2026-137940 advisory.
+
+### Known limitations at 0.2.0
+
+- Durable queue is database-backed and at-least-once; no external broker/dead-letter UI/
+  per-worker health; SQLite should use one worker.
+- No API-level rate limiting; pause/cancel are cooperative at stage boundaries.
+- Evidence verification is abstract/quoted-text-only, one model pass, model confidence
+  uncalibrated; human acceptance does not change claim support.
+- Full-text/PDF ingestion and claim/citation write APIs are still absent.
+- Real-provider research/campaign execution is gated and untested live (no paid calls).
+- Benchmark/campaign results use deterministic mocks and measure ORION mechanics, not
+  real model quality.
+- Docker Compose runtime not executed locally; CI builds the Docker image.
+- No RBAC; workspace key has full workspace access.

@@ -11,6 +11,7 @@ from reaching into another module's private files.
 ORION/
   apps/
     api/            orion-api            FastAPI entrypoint and HTTP adapters
+    worker/         orion-worker         durable workflow worker entrypoint
     web/                                 React + TypeScript application
   packages/
     core/           orion-core           domain, enums, state machines, config,
@@ -22,12 +23,14 @@ ORION/
     hypotheses/     orion-hypotheses     hypothesis lifecycle services
     experiments/    orion-experiments    protocol registry, execution, datasets
     evaluation/     orion-evaluation     metric definitions and calculations
-    auditor/        orion-auditor        deterministic research audit checks
+    auditor/        orion-auditor        deterministic research audit checks,
+                                         evidence support verification and human review
     knowledge/      orion-knowledge      NetworkX graph projection
     reporting/      orion-reporting      report construction and exports
     providers/      orion-providers      model provider contract + adapters
     storage/        orion-storage        artifact store, checksums, path safety
-    benchmarks/     orion-benchmarks     offline benchmark categories/cases/runner
+    benchmarks/     orion-benchmarks     offline benchmark categories/cases/runner and
+                                         multi-profile scientific campaign harness
   infrastructure/
     src/orion_infrastructure/            SQLAlchemy models, session/repositories,
                                          observability helpers, execution metadata
