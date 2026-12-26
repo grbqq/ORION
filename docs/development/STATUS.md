@@ -799,6 +799,9 @@ cd apps/web && npm run typecheck && npm run lint && npm test && npm run build  #
   recorded through the claim dialog; no console errors. A first live attempt exposed a
   missing `prompt_templates` role-constraint migration; it was fixed with migration
   `08fa332a3718`, and migration tests now cover both agent/prompt role constraints.
+- CI: GitHub Actions run [51885395793](https://github.com/grbqq/ORION/actions/runs/51885395793) passed all three jobs for
+  the 0.2.0 release code (backend: lint, format, mypy, 329 tests incl. PostgreSQL,
+  coverage, benchmark, campaign, pip-audit; frontend; Docker image build).
 - No API request to a paid provider was made. Docker Compose was not executed locally.
   `pip-audit` retains the documented Pillow CVE-2026-137940 advisory.
 

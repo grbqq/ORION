@@ -407,7 +407,7 @@ provider calls are off by default.
 | Benchmark | **11/11** offline cases across 8 categories |
 | Campaign | **42/44** case executions (stable 22/22; noisy 20/22 by design); CI stable manifest **22/22** |
 | Frontend | **85 Vitest tests**, production build, ESLint clean, `npm audit` 0 vulnerabilities |
-| CI | GitHub Actions: backend (lint, format, types, tests, coverage, benchmark, campaign, audit), frontend (audit, lint, tests, build), and **Docker API image build**; see the [Actions tab](https://github.com/grbqq/ORION/actions) |
+| CI | GitHub Actions run [51885395793](https://github.com/grbqq/ORION/actions/runs/51885395793) passed: backend (lint, format, types, 329 tests incl. PostgreSQL, coverage, benchmark, campaign, audit), frontend (audit, lint, 85 tests, build), and **Docker image build** |
 | Live runtime smoke | 0.2.0 workflow with a durable job (1 attempt), evidence-verification task, support assessments, live SSE connection, and a human ACCEPT review via the web UI; no console errors |
 | Live metadata smoke | Real OpenAlex/Crossref metadata workflow with labelled mock provider |
 

@@ -62,6 +62,9 @@ public release exists.
 - Live runtime smoke: workflow with a durable job, evidence-verification task,
   assessments, SSE live connection, jobs card, and an ACCEPT review through the web UI;
   no console errors. Real OpenAlex/Crossref metadata retrieval continued to work.
+- CI: GitHub Actions run [51885395793](https://github.com/grbqq/ORION/actions/runs/51885395793) passed backend (329 tests
+  including PostgreSQL, coverage, benchmark, campaign, audit), frontend, and Docker
+  image build for the 0.2.0 release code.
 - No paid model call was made. Live DeepSeek research and non-mock campaigns were not
   executed; Docker Compose was not executed locally; Docker image build is checked in
   CI. `pip-audit` retains the documented Pillow advisory.
